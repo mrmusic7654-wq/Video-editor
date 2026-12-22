@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lower Third</title>
+    <link rel="stylesheet" href="base.css" />
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 4.5,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "name": "Chapter Highlight",
+        "role": "Key takeaway summarized in one crisp line",
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div id="card" class="hf-lower-third">
+        <div class="hf-lower-third-accent"></div>
+        <div class="hf-lower-third-body">
+          <div id="lt-name" class="hf-lower-third-name"></div>
+          <div id="lt-role" class="hf-lower-third-role"></div>
+        </div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var data = window.__HF_DATA__ || {};
+        var card = document.getElementById("card");
+        document.getElementById("lt-name").textContent = data.name || "";
+        document.getElementById("lt-role").textContent = data.role || "";
+
+        window.__hf.configure(data, function (t, dur, h) {
+          var enter = h.springOut(h.progress(t, 0.1, 0.85));
+          var exit = h.easeOutCubic(h.progress(t, Math.max(0.9, dur - 0.55), dur));
+          var visible = enter * (1 - exit);
+          var offsetX = (1 - enter) * -90 + exit * -60;
+          card.style.opacity = String(h.clamp(visible, 0, 1));
+          card.style.transform = "translateX(" + offsetX.toFixed(2) + "px)";
+        });
+      })();
+    </script>
+  </body>
+</html>

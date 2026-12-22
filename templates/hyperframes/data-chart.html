@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Data Chart</title>
+    <link rel="stylesheet" href="base.css" />
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 6.0,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "eyebrow": "BY THE NUMBERS",
+        "title": "Render Pipeline Comparison",
+        "unit": "%",
+        "items": [
+          { "label": "Manual Editing", "value": 35 },
+          { "label": "Template Macro", "value": 62 },
+          { "label": "AI HyperFrames", "value": 94 }
+        ],
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div class="hf-safe">
+        <div id="eyebrow" class="hf-eyebrow"></div>
+        <h2 id="title" class="hf-title" style="font-size: 68px;"></h2>
+        <div id="chart" class="hf-chart-list"></div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var data = window.__HF_DATA__ || {};
+        var eyebrow = document.getElementById("eyebrow");
+        var title = document.getElementById("title");
+        var chart = document.getElementById("chart");
+        eyebrow.textContent = data.eyebrow || "";
+        title.textContent = data.title || "";
+
+        var items = Array.isArray(data.items) ? data.items : [];
+        var maxVal = Math.max(
+          1,
+          items.reduce(function (m, it) {
+            return Math.max(m, Number(it.value) || 0);
+          }, 0)
+        );
+        var unit = data.unit || "";
+
+        var rows = items.map(function (it) {
+          var row = document.createElement("div");
+          row.className = "hf-chart-row";
+
+          var label = document.createElement("div");
+          label.className = "hf-chart-label";
+          label.textContent = it.label || "";
+
+          var track = document.createElement("div");
+          track.className = "hf-chart-track";
+
+          var fill = document.createElement("div");
+          fill.className = "hf-chart-fill";
+          track.appendChild(fill);
+
+          var val = document.createElement("div");
+          val.className = "hf-chart-value";
+          val.textContent = "0" + unit;
+
+          row.appendChild(label);
+          row.appendChild(track);
+          row.appendChild(val);
+          chart.appendChild(row);
+          return {
+            fill: fill,
+            val: val,
+            row: row,
+            target: Number(it.value) || 0
+          };
+        });
+
+        window.__hf.configure(data, function (t, dur, h) {
+          var fadeOut = 1 - h.easeOutCubic(h.progress(t, Math.max(0, dur - 0.5), dur));
+          var hIn = h.easeOutCubic(h.progress(t, 0.05, 0.7));
+          eyebrow.style.opacity = String(hIn * fadeOut);
+          title.style.opacity = String(hIn * fadeOut);
+
+          for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var p = h.easeInOutQuart(h.progress(t, 0.35 + i * 0.25, 1.8 + i * 0.25));
+            var frac = (r.target / maxVal) * p;
+            r.row.style.opacity = String(Math.min(1, p * 2.2) * fadeOut);
+            r.fill.style.width = (frac * 100).toFixed(2) + "%";
+            r.val.textContent = Math.round(r.target * p) + unit;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
