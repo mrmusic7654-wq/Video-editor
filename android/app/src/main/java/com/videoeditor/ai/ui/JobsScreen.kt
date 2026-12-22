@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.videoeditor.ai.data.JobStatus
+import java.util.Locale
 
 @Composable
 fun JobsScreen(
@@ -62,7 +63,7 @@ fun JobsScreen(
                         ) {
                             Text(job.jobId, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                job.state.uppercase(),
+                                job.state.uppercase(Locale.ROOT),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (job.state == "failed") {
                                     MaterialTheme.colorScheme.error

@@ -3,8 +3,8 @@ package com.videoeditor.ai.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -47,7 +47,7 @@ fun MainScreen(viewModel: EditorViewModel) {
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
-                    icon = { Icon(Icons.Filled.List, contentDescription = "Jobs") },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Jobs") },
                     label = { Text("Jobs") }
                 )
                 NavigationBarItem(

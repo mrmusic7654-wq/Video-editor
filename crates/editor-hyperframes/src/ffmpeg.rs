@@ -98,7 +98,9 @@ impl RenderBackend for FfmpegBackend {
             "{} | {} ({:.1}s-{:.1}s)",
             project.title, chunk.id, chunk.start_sec, chunk.end_sec
         )
+        .replace('\\', "\\\\")
         .replace(':', "\\:")
+        .replace('%', "%%")
         .replace('\'', "");
         let text_color = if project.theme.as_str() == "minimal-light" {
             "0x0f172a"

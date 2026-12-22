@@ -39,15 +39,18 @@ write_status() {
   local err="${4:-null}"
   local now
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  local err_json="null"
+  local job_json msg_json err_json
+  job_json="$(printf '%s' "${JOB_ID}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+  msg_json="$(printf '%s' "${msg}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+  err_json="null"
   if [ "${err}" != "null" ]; then
     err_json="$(printf '%s' "${err}" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
   fi
   cat >"${STATUS_FILE}.tmp" <<EOF
 {
-  "job_id": "${JOB_ID}",
+  "job_id": ${job_json},
   "state": "${state}",
-  "phase_message": "${msg}",
+  "phase_message": ${msg_json},
   "progress_pct": ${pct},
   "total_chunks": 0,
   "completed_chunks": 0,

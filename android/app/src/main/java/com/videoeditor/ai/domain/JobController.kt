@@ -24,13 +24,14 @@ class JobController(
             machineId = existing.firstOrNull()?.id
                 ?: client.createMachine(settings.instaBoxApiKey, "ai-video-editor")
         }
+        val setupUrl = "https://raw.githubusercontent.com/mrmusic7654-wq/Video-editor/${settings.repoBranch}/infra/instabox/setup.sh"
         val cmd = buildString {
             append("export REPO_BRANCH=")
             append(shellEscape(settings.repoBranch))
             append(" && ")
-            append("curl -fsSL https://raw.githubusercontent.com/mrmusic7654-wq/Video-editor/")
-            append(settings.repoBranch)
-            append("/infra/instabox/setup.sh | bash")
+            append("curl -fsSL ")
+            append(shellEscape(setupUrl))
+            append(" | bash")
         }
         val res = client.exec(settings.instaBoxApiKey, machineId, cmd, timeoutSec = 600)
         if (res.exitCode != 0) {
