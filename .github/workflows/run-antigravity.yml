@@ -1,0 +1,57 @@
+name: Run Antigravity on InstaBox
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Task to run with the Antigravity CLI on the temporary Linux machine
+        required: true
+        type: string
+      template:
+        description: InstaBox Linux template (free tier allows omarchy or agent-browser)
+        required: true
+        type: choice
+        options:
+          - omarchy
+          - agent-browser
+
+permissions:
+  contents: read
+
+jobs:
+  antigravity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Install InstaBox CLI
+        run: curl -fsSL https://api.instabox.sh/install.sh | sh
+      - name: Create temporary machine and run Antigravity
+        env:
+          INSTABOX_API_KEY: ${{ secrets.INSTABOX }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API }}
+          AGY_PROMPT: ${{ inputs.prompt }}
+          MACHINE_TEMPLATE: ${{ inputs.template }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$INSTABOX_API_KEY" ]]; then echo 'Missing INSTABOX Actions secret' >&2; exit 1; fi
+          if [[ -z "$GEMINI_API_KEY" ]]; then echo 'Missing GEMINI_API Actions secret' >&2; exit 1; fi
+          export AGY_PROMPT_B64="$(printf '%s' "$AGY_PROMPT" | base64 -w0)"
+          # `run` creates a throwaway machine and removes it after completion
+          # or failure, including when the command times out.
+          instabox run \
+            --template "$MACHINE_TEMPLATE" \
+            --name "agy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --timeout 20m \
+            -e "GEMINI_API_KEY=$GEMINI_API_KEY" \
+            -e "AGY_PROMPT_B64=$AGY_PROMPT_B64" \
+            -- bash -lc '
+              set -euo pipefail
+              curl -fsSL https://antigravity.google/cli/install.sh | bash
+              export PATH="$HOME/.local/bin:$PATH"
+              mkdir -p "$HOME/.gemini/antigravity-cli"
+              printf "%s\n" "{\"modelProvider\":\"gemini\"}" > "$HOME/.gemini/antigravity-cli/settings.json"
+              prompt="$(printf "%s" "$AGY_PROMPT_B64" | base64 -d)"
+              agy --version
+              agy -p "$prompt"
+            '
