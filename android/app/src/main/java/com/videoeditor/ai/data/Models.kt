@@ -71,6 +71,14 @@ data class JobStatus(
     @SerialName("output_mp4")
     val outputMp4: String? = null,
     val error: String? = null,
+    @SerialName("engine_used")
+    val engineUsed: String? = null,
+    @SerialName("renderer_used")
+    val rendererUsed: String? = null,
+    @SerialName("fallback_reason")
+    val fallbackReason: String? = null,
+    @SerialName("skills_loaded")
+    val skillsLoaded: List<String> = emptyList(),
     val chunks: List<ChunkProgress> = emptyList()
 )
 
@@ -87,5 +95,6 @@ data class EditRequest(
     val script: String,
     val aspect: String = "16:9",
     val theme: String = "editorial-dark",
+    val videoType: String = "documentary",
     val maxChunkSec: Int = 90
 )

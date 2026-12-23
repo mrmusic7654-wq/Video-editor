@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Comparison Split</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      .hf-split-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 36px;
+        margin-top: 40px;
+        width: 100%;
+      }
+      body[data-aspect="9:16"] .hf-split-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .hf-split-card {
+        padding: 44px;
+        border-radius: 24px;
+        background: color-mix(in srgb, var(--hf-surface) 92%, transparent);
+        border: 2px solid rgba(255, 255, 255, 0.12);
+      }
+      .hf-split-card.hf-right {
+        border-color: var(--hf-accent);
+        box-shadow: 0 24px 64px color-mix(in srgb, var(--hf-accent) 20%, transparent);
+      }
+      .hf-split-tag {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 18px;
+        color: var(--hf-muted);
+      }
+      .hf-split-card.hf-right .hf-split-tag {
+        color: var(--hf-accent);
+      }
+      .hf-split-heading {
+        font-size: 52px;
+        font-weight: 800;
+        line-height: 1.1;
+        margin-bottom: 20px;
+      }
+      .hf-split-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        font-size: 32px;
+        color: var(--hf-muted);
+      }
+      .hf-split-card.hf-right .hf-split-list {
+        color: var(--hf-fg);
+      }
+    </style>
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 6.0,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "eyebrow": "THE SHIFT",
+        "title": "Old Way vs AI Pipeline",
+        "leftTag": "BEFORE",
+        "leftTitle": "Manual Editing",
+        "leftPoints": ["Needs heavy laptop", "Hours of manual cuts", "Easy to miss errors"],
+        "rightTag": "AFTER",
+        "rightTitle": "AI HyperFrames",
+        "rightPoints": ["Runs from your phone", "Automated chapters & QA", "Frame-accurate scenes"],
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div class="hf-safe">
+        <div id="eyebrow" class="hf-eyebrow"></div>
+        <h2 id="title" class="hf-title" style="font-size: 66px;"></h2>
+        <div class="hf-split-grid">
+          <div id="left-card" class="hf-split-card">
+            <div id="left-tag" class="hf-split-tag"></div>
+            <div id="left-title" class="hf-split-heading"></div>
+            <ul id="left-list" class="hf-split-list"></ul>
+          </div>
+          <div id="right-card" class="hf-split-card hf-right">
+            <div id="right-tag" class="hf-split-tag"></div>
+            <div id="right-title" class="hf-split-heading"></div>
+            <ul id="right-list" class="hf-split-list"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var d = window.__HF_DATA__ || {};
+        var eyebrow = document.getElementById("eyebrow");
+        var title = document.getElementById("title");
+        var leftCard = document.getElementById("left-card");
+        var rightCard = document.getElementById("right-card");
+
+        eyebrow.textContent = d.eyebrow || "";
+        title.textContent = d.title || "";
+        document.getElementById("left-tag").textContent = d.leftTag || "BEFORE";
+        document.getElementById("left-title").textContent = d.leftTitle || "";
+        document.getElementById("right-tag").textContent = d.rightTag || "AFTER";
+        document.getElementById("right-title").textContent = d.rightTitle || "";
+
+        function fillList(id, items, prefix) {
+          var ul = document.getElementById(id);
+          (Array.isArray(items) ? items : []).forEach(function (item) {
+            var li = document.createElement("li");
+            li.textContent = prefix + item;
+            ul.appendChild(li);
+          });
+        }
+        fillList("left-list", d.leftPoints, "✕  ");
+        fillList("right-list", d.rightPoints, "✓  ");
+
+        window.__hf.configure(d, function (t, dur, h) {
+          var out = 1 - h.easeOutCubic(h.progress(t, Math.max(0, dur - 0.5), dur));
+          var hIn = h.easeOutCubic(h.progress(t, 0.05, 0.65));
+          var lIn = h.easeOutCubic(h.progress(t, 0.25, 0.95));
+          var rIn = h.springOut(h.progress(t, 0.55, 1.35));
+
+          eyebrow.style.opacity = String(hIn * out);
+          title.style.opacity = String(hIn * out);
+          leftCard.style.opacity = String(lIn * out);
+          leftCard.style.transform = "translateX(" + ((1 - lIn) * -60).toFixed(2) + "px)";
+          rightCard.style.opacity = String(h.clamp(rIn, 0, 1) * out);
+          rightCard.style.transform = "translateX(" + ((1 - rIn) * 60).toFixed(2) + "px) scale(" + (0.96 + 0.04 * rIn).toFixed(4) + ")";
+        });
+      })();
+    </script>
+  </body>
+</html>

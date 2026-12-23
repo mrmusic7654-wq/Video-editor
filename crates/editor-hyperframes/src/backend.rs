@@ -49,6 +49,14 @@ pub struct JobStatus {
     pub error: Option<String>,
     pub updated_at: DateTime<Utc>,
     #[serde(default)]
+    pub engine_used: Option<String>,
+    #[serde(default)]
+    pub renderer_used: Option<String>,
+    #[serde(default)]
+    pub fallback_reason: Option<String>,
+    #[serde(default)]
+    pub skills_loaded: Vec<String>,
+    #[serde(default)]
     pub chunks: Vec<ChunkProgress>,
 }
 
@@ -64,6 +72,10 @@ impl JobStatus {
             output_mp4: None,
             error: None,
             updated_at: Utc::now(),
+            engine_used: None,
+            renderer_used: None,
+            fallback_reason: None,
+            skills_loaded: Vec::new(),
             chunks: Vec::new(),
         }
     }

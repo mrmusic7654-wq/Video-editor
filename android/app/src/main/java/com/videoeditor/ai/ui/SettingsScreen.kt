@@ -136,7 +136,7 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            listOf("antigravity", "antigravity-sdk", "bootstrap").forEach { opt ->
+            listOf("antigravity", "gemini-direct", "antigravity-sdk", "bootstrap").forEach { opt ->
                 FilterChip(
                     selected = engine == opt,
                     onClick = { engine = opt },

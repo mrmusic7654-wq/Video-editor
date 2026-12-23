@@ -109,7 +109,14 @@ else
   echo "    Node.js not found — FFmpeg renderer fallback will be used."
 fi
 
-chmod +x "${WORK_DIR}/infra/instabox/"*.sh "${WORK_DIR}/infra/instabox/run-job-sdk.py" "${WORK_DIR}/infra/instabox/render-scene.mjs" || true
+chmod +x "${WORK_DIR}/infra/instabox/"*.sh "${WORK_DIR}/infra/instabox/run-job-sdk.py" "${WORK_DIR}/infra/instabox/gemini-director.py" "${WORK_DIR}/infra/instabox/render-scene.mjs" || true
+
+if command -v chromium >/dev/null 2>&1 || command -v google-chrome >/dev/null 2>&1; then
+  echo "    Chromium detected — real HyperFrames HTML/CSS/JS rendering enabled!"
+else
+  echo "    INFO: Chromium not found on PATH; attempting install for HyperFrames rendering..."
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium || true
+fi
 
 write_setup_status "completed" "done" 100 "Cloud box is ready to edit & render!"
 echo ""

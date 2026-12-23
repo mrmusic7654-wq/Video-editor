@@ -166,6 +166,29 @@ fun JobsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        val metaParts = buildList {
+                            job.engineUsed?.let { add("Engine: $it") }
+                            job.rendererUsed?.let { add("Render: $it") }
+                            if (job.skillsLoaded.isNotEmpty()) add("Skills: ${job.skillsLoaded.size}")
+                        }
+                        if (metaParts.isNotEmpty()) {
+                            Text(
+                                metaParts.joinToString(" • "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (job.engineUsed == "bootstrap-fallback") {
+                                    MaterialTheme.colorScheme.secondary
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                }
+                            )
+                        }
+                        job.fallbackReason?.takeIf { it.isNotBlank() && it != "null" }?.let { reason ->
+                            Text(
+                                "Fallback reason: $reason",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
                         LinearProgressIndicator(
                             progress = { (job.progressPct / 100.0).toFloat().coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth()

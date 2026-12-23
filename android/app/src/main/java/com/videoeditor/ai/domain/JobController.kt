@@ -130,7 +130,8 @@ class JobController(
             append(shellEscape(req.title.ifBlank { "AI Edited Video" })).append(" ")
             append(shellEscape(req.aspect)).append(" ")
             append(shellEscape(req.theme)).append(" ")
-            append(req.maxChunkSec.toString())
+            append(req.maxChunkSec.toString()).append(" ")
+            append(shellEscape(req.videoType))
         }
         val res = client.exec(settings.instaBoxApiKey, settings.machineId, launchCmd, timeoutSec = 60)
         if (res.exitCode != 0) {
@@ -160,7 +161,21 @@ class JobController(
     }
 
     suspend fun fetchWorkerLog(settings: AppSettings, jobId: String): String {
-        val cmd = "tail -n 60 /data/jobs/${shellEscape(jobId)}/worker.log 2>/dev/null || echo 'No log output yet.'"
+        val esc = shellEscape(jobId)
+        val cmd = """
+            echo "=== worker.log ==="
+            tail -n 45 /data/jobs/$esc/worker.log 2>/dev/null || echo 'No worker.log yet.'
+            if [ -f /data/jobs/$esc/antigravity.stderr.log ]; then
+              echo ""
+              echo "=== antigravity.stderr.log ==="
+              tail -n 20 /data/jobs/$esc/antigravity.stderr.log
+            fi
+            if [ -f /data/jobs/$esc/gemini-director.json ]; then
+              echo ""
+              echo "=== gemini-director.json ==="
+              head -c 1000 /data/jobs/$esc/gemini-director.json
+            fi
+        """.trimIndent()
         val res = client.exec(settings.instaBoxApiKey, settings.machineId, cmd, timeoutSec = 30)
         return res.stdout.ifBlank { res.stderr.ifBlank { "No log output yet." } }
     }

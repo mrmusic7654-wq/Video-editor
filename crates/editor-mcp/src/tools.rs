@@ -25,6 +25,9 @@ fn parse_clip_kind(s: &str) -> ClipKind {
         "kinetic-quote" | "quote" => ClipKind::KineticQuote,
         "lower-third" => ClipKind::LowerThird,
         "data-chart" | "chart" => ClipKind::DataChart,
+        "comparison-split" | "comparison" | "split" => ClipKind::ComparisonSplit,
+        "stat-callout" | "stat" => ClipKind::StatCallout,
+        "chapter-roadmap" | "roadmap" => ClipKind::ChapterRoadmap,
         "broll-kenburns" | "broll" | "kenburns" => ClipKind::BrollKenburns,
         "custom-html" | "custom" => ClipKind::CustomHtml,
         "video-asset" | "video" => ClipKind::VideoAsset,
@@ -115,7 +118,7 @@ pub fn list_tools() -> Value {
                     "properties": {
                         "job_id": { "type": "string" },
                         "track": { "type": "integer", "default": 0 },
-                        "kind": { "type": "string", "enum": ["title-card", "kinetic-quote", "lower-third", "data-chart", "broll-kenburns", "custom-html", "video-asset"] },
+                        "kind": { "type": "string", "enum": ["title-card", "kinetic-quote", "lower-third", "data-chart", "comparison-split", "stat-callout", "chapter-roadmap", "broll-kenburns", "custom-html", "video-asset"] },
                         "start_sec": { "type": "number" },
                         "end_sec": { "type": "number" },
                         "label": { "type": "string" },

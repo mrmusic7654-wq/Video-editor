@@ -39,11 +39,18 @@ pub fn render_project_resumable(
     fs::create_dir_all(&chunks_dir)?;
 
     let chunks = plan_chunks(project, max_chunk_sec);
+    let prev = read_job_status(job_dir).ok().flatten();
     let mut status = JobStatus::new(
         job_id,
         JobRenderState::Rendering,
         &format!("Starting chunked render using {}", backend.name()),
     );
+    status.renderer_used = Some(backend.name().to_string());
+    if let Some(p) = prev {
+        status.engine_used = p.engine_used;
+        status.fallback_reason = p.fallback_reason;
+        status.skills_loaded = p.skills_loaded;
+    }
     status.total_chunks = chunks.len();
     status.chunks = chunks
         .iter()

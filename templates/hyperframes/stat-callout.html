@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stat Callout</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      .hf-stat-num {
+        font-size: 210px;
+        font-weight: 900;
+        line-height: 0.95;
+        letter-spacing: -0.05em;
+        background: linear-gradient(135deg, var(--hf-accent), var(--hf-accent2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      body[data-aspect="9:16"] .hf-stat-num {
+        font-size: 168px;
+      }
+    </style>
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 4.5,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "eyebrow": "KEY METRIC",
+        "value": 94,
+        "prefix": "",
+        "suffix": "%",
+        "label": "Faster script-to-rough-cut workflow",
+        "sublabel": "Resumable cloud rendering with zero manual timeline edits",
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div class="hf-safe" style="align-items: center; text-align: center;">
+        <div id="eyebrow" class="hf-eyebrow"></div>
+        <div id="stat" class="hf-stat-num">0</div>
+        <div id="label" class="hf-title" style="font-size: 56px; margin-top: 24px;"></div>
+        <div id="sublabel" class="hf-subtitle" style="margin-top: 16px;"></div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var d = window.__HF_DATA__ || {};
+        var eyebrow = document.getElementById("eyebrow");
+        var stat = document.getElementById("stat");
+        var label = document.getElementById("label");
+        var sublabel = document.getElementById("sublabel");
+
+        eyebrow.textContent = d.eyebrow || "";
+        label.textContent = d.label || "";
+        sublabel.textContent = d.sublabel || "";
+
+        var target = Number(d.value) || 0;
+        var prefix = d.prefix || "";
+        var suffix = d.suffix || "";
+
+        window.__hf.configure(d, function (t, dur, h) {
+          var out = 1 - h.easeOutCubic(h.progress(t, Math.max(0, dur - 0.5), dur));
+          var eIn = h.easeOutCubic(h.progress(t, 0.05, 0.5));
+          var count = h.easeInOutQuart(h.progress(t, 0.15, Math.min(2.1, dur * 0.55)));
+          var pop = h.springOut(h.progress(t, 0.1, 0.9));
+          var lIn = h.easeOutCubic(h.progress(t, 0.45, 1.05));
+
+          eyebrow.style.opacity = String(eIn * out);
+          stat.textContent = prefix + Math.round(target * count) + suffix;
+          stat.style.opacity = String(h.clamp(pop, 0, 1) * out);
+          stat.style.transform = "scale(" + (0.85 + 0.15 * pop).toFixed(4) + ")";
+          label.style.opacity = String(lIn * out);
+          label.style.transform = "translateY(" + ((1 - lIn) * 24).toFixed(2) + "px)";
+          sublabel.style.opacity = String(lIn * out);
+        });
+      })();
+    </script>
+  </body>
+</html>

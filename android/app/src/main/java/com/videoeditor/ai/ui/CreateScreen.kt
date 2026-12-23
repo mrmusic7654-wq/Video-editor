@@ -37,6 +37,7 @@ fun CreateScreen(
     var script by remember { mutableStateOf("") }
     var aspect by remember { mutableStateOf("16:9") }
     var theme by remember { mutableStateOf("editorial-dark") }
+    var videoType by remember { mutableStateOf("documentary") }
 
     Column(
         modifier = Modifier
@@ -75,6 +76,26 @@ fun CreateScreen(
             }
         }
 
+        Text("Video Type", style = MaterialTheme.typography.labelLarge)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            listOf(
+                "documentary", "essay", "tutorial", "news",
+                "listicle", "product-ad", "podcast", "case-study", "shorts"
+            ).forEach { vt ->
+                FilterChip(
+                    selected = videoType == vt,
+                    onClick = {
+                        videoType = vt
+                        if (vt == "shorts") aspect = "9:16"
+                    },
+                    label = { Text(vt) }
+                )
+            }
+        }
+
         Text("Visual Theme", style = MaterialTheme.typography.labelLarge)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -109,7 +130,8 @@ fun CreateScreen(
                         title = title.ifBlank { "AI Edited Video" },
                         script = script,
                         aspect = aspect,
-                        theme = theme
+                        theme = theme,
+                        videoType = videoType
                     )
                 )
             },
