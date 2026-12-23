@@ -8,12 +8,9 @@ data class InstaBoxMachine(
     val id: String,
     val name: String = "",
     val state: String = "unknown",
-    val template: String = ""
-)
-
-@Serializable
-data class MachineListResponse(
-    val machines: List<InstaBoxMachine> = emptyList()
+    val template: String = "",
+    val autoSuspendedAt: String? = null,
+    val oomKills: Int = 0
 )
 
 @Serializable
@@ -21,7 +18,20 @@ data class ExecResponse(
     val stdout: String = "",
     val stderr: String = "",
     @SerialName("exit_code")
-    val exitCode: Int = 0
+    val exitCode: Int = 0,
+    val timedOut: Boolean = false,
+    val oomKilled: Boolean = false
+)
+
+@Serializable
+data class SetupStatus(
+    val state: String = "idle",
+    val step: String = "",
+    @SerialName("progress_pct")
+    val progressPct: Double = 0.0,
+    val message: String = "",
+    val error: String? = null,
+    val logTail: String = ""
 )
 
 @Serializable

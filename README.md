@@ -6,6 +6,8 @@ An end-to-end **phone-only** automated long-form video editor. Paste a script on
 
 ## Architecture
 
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full end-to-end architecture diagram, InstaBox lifecycle state machine, detached setup/render model, error-handling matrix, and security roadmap.
+
 ```text
 Android App (Kotlin + Jetpack Compose)
   ├── EncryptedSharedPreferences (INSTABOX_API_KEY, GEMINI_API_KEY)

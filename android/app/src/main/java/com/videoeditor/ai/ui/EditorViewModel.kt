@@ -9,7 +9,9 @@ import com.videoeditor.ai.data.EditRequest
 import com.videoeditor.ai.data.InstaBoxClient
 import com.videoeditor.ai.data.InstaBoxMachine
 import com.videoeditor.ai.data.JobStatus
+import com.videoeditor.ai.data.JobStore
 import com.videoeditor.ai.data.SettingsStore
+import com.videoeditor.ai.data.SetupStatus
 import com.videoeditor.ai.domain.JobController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,17 +24,26 @@ data class UiState(
     val settings: AppSettings = AppSettings(),
     val machines: List<InstaBoxMachine> = emptyList(),
     val jobs: List<JobStatus> = emptyList(),
+    val setupStatus: SetupStatus? = null,
     val isBusy: Boolean = false,
     val bannerMessage: String? = null,
-    val lastDownloadedPath: String? = null
+    val lastDownloadedPath: String? = null,
+    val activeLogTitle: String? = null,
+    val activeLogText: String? = null
 )
 
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SettingsStore(application)
+    private val jobStore = JobStore(application)
     private val client = InstaBoxClient()
     private val controller = JobController(client)
 
-    private val _uiState = MutableStateFlow(UiState(settings = store.load()))
+    private val _uiState = MutableStateFlow(
+        UiState(
+            settings = store.load(),
+            jobs = jobStore.load()
+        )
+    )
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     fun saveSettings(settings: AppSettings) {
@@ -45,6 +56,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearBanner() {
         _uiState.value = _uiState.value.copy(bannerMessage = null)
+    }
+
+    fun dismissLog() {
+        _uiState.value = _uiState.value.copy(activeLogTitle = null, activeLogText = null)
     }
 
     fun refreshMachines() {
@@ -64,11 +79,35 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                         settings = updatedSettings,
                         machines = list,
                         isBusy = false,
-                        bannerMessage = "Found ${list.size} machine(s)."
+                        bannerMessage = if (list.isEmpty()) {
+                            "No machines yet. Tap 'Setup Cloud Box' to create one."
+                        } else {
+                            "Found ${list.size} machine(s)."
+                        }
                     )
                 }
                 .onFailure { e ->
                     _uiState.value = _uiState.value.copy(isBusy = false, bannerMessage = e.message)
+                }
+        }
+    }
+
+    fun testConnection() {
+        val settings = _uiState.value.settings
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isBusy = true, bannerMessage = "Checking InstaBox connection...")
+            runCatching { controller.testConnection(settings) }
+                .onSuccess { machine ->
+                    val updated = settings.copy(machineId = machine.id).also { store.save(it) }
+                    val oomNote = if (machine.oomKills > 0) " • OOM kills: ${machine.oomKills}" else ""
+                    _uiState.value = _uiState.value.copy(
+                        settings = updated,
+                        isBusy = false,
+                        bannerMessage = "Connected: ${machine.name} (${machine.state})$oomNote"
+                    )
+                }
+                .onFailure { e ->
+                    _uiState.value = _uiState.value.copy(isBusy = false, bannerMessage = "Connection failed: ${e.message}")
                 }
         }
     }
@@ -78,39 +117,107 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isBusy = true,
-                bannerMessage = "Setting up InstaBox (FFmpeg, Rust engine, Antigravity CLI, skills)..."
+                setupStatus = SetupStatus(
+                    state = "running",
+                    step = "init",
+                    progressPct = 2.0,
+                    message = "Connecting and waking InstaBox..."
+                )
             )
-            runCatching { controller.setupCloudBox(settings) }
+            runCatching { controller.startCloudBoxSetup(settings) }
                 .onSuccess { machineId ->
                     val updated = settings.copy(machineId = machineId)
                     store.save(updated)
                     _uiState.value = _uiState.value.copy(
                         settings = updated,
-                        isBusy = false,
-                        bannerMessage = "Cloud box ready: $machineId"
+                        bannerMessage = "Setup launched on $machineId. Tracking live progress..."
                     )
+                    pollSetupUntilDone(updated, machineId)
                 }
                 .onFailure { e ->
-                    _uiState.value = _uiState.value.copy(isBusy = false, bannerMessage = "Setup error: ${e.message}")
+                    _uiState.value = _uiState.value.copy(
+                        isBusy = false,
+                        setupStatus = SetupStatus(
+                            state = "failed",
+                            step = "error",
+                            progressPct = 0.0,
+                            message = e.message ?: "Setup failed",
+                            error = e.message
+                        ),
+                        bannerMessage = "Setup error: ${e.message}"
+                    )
                 }
         }
     }
 
-    fun submitEdit(req: EditRequest) {
+    private fun pollSetupUntilDone(settings: AppSettings, machineId: String) {
+        viewModelScope.launch {
+            repeat(180) {
+                delay(4000)
+                val status = runCatching { controller.pollSetupStatus(settings, machineId) }.getOrNull()
+                    ?: return@repeat
+                _uiState.value = _uiState.value.copy(setupStatus = status)
+                if (status.state == "completed") {
+                    _uiState.value = _uiState.value.copy(
+                        isBusy = false,
+                        bannerMessage = "Cloud box ready: $machineId"
+                    )
+                    return@launch
+                }
+                if (status.state == "failed") {
+                    _uiState.value = _uiState.value.copy(
+                        isBusy = false,
+                        bannerMessage = "Setup failed: ${status.error ?: status.message}"
+                    )
+                    return@launch
+                }
+            }
+            _uiState.value = _uiState.value.copy(
+                isBusy = false,
+                bannerMessage = "Setup is still running in the background. Tap 'Test Connection' in a moment."
+            )
+        }
+    }
+
+    fun submitEdit(req: EditRequest, onLaunched: () -> Unit) {
         val settings = _uiState.value.settings
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isBusy = true, bannerMessage = "Uploading script to InstaBox...")
             runCatching { controller.submitJob(settings, req) }
                 .onSuccess { job ->
+                    val next = listOf(job) + _uiState.value.jobs
+                    jobStore.save(next)
                     _uiState.value = _uiState.value.copy(
-                        jobs = listOf(job) + _uiState.value.jobs,
+                        jobs = next,
                         isBusy = false,
                         bannerMessage = "Launched ${job.jobId}!"
                     )
+                    onLaunched()
                     pollUntilDone(job.jobId)
                 }
                 .onFailure { e ->
                     _uiState.value = _uiState.value.copy(isBusy = false, bannerMessage = "Launch error: ${e.message}")
+                }
+        }
+    }
+
+    fun syncJobsFromCloud() {
+        val settings = _uiState.value.settings
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isBusy = true, bannerMessage = "Syncing jobs from InstaBox...")
+            runCatching { controller.syncJobsFromCloud(settings) }
+                .onSuccess { cloudJobs ->
+                    val merged = (cloudJobs + _uiState.value.jobs)
+                        .distinctBy { it.jobId }
+                    jobStore.save(merged)
+                    _uiState.value = _uiState.value.copy(
+                        jobs = merged,
+                        isBusy = false,
+                        bannerMessage = "Synced ${cloudJobs.size} cloud job(s)."
+                    )
+                }
+                .onFailure { e ->
+                    _uiState.value = _uiState.value.copy(isBusy = false, bannerMessage = "Sync error: ${e.message}")
                 }
         }
     }
@@ -123,6 +230,16 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 .onFailure { e ->
                     _uiState.value = _uiState.value.copy(bannerMessage = "Poll error: ${e.message}")
                 }
+        }
+    }
+
+    fun viewWorkerLog(jobId: String) {
+        val settings = _uiState.value.settings
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(activeLogTitle = "Log: $jobId", activeLogText = "Loading log...")
+            val log = runCatching { controller.fetchWorkerLog(settings, jobId) }
+                .getOrElse { "Failed to load log: ${it.message}" }
+            _uiState.value = _uiState.value.copy(activeLogText = log)
         }
     }
 
@@ -153,7 +270,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                     _uiState.value = _uiState.value.copy(
                         isBusy = false,
                         lastDownloadedPath = file.absolutePath,
-                        bannerMessage = "Saved to ${file.name}"
+                        bannerMessage = "Saved ${file.name}"
                     )
                 }
                 .onFailure { e ->
@@ -169,6 +286,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             listOf(updated) + current
         }
+        jobStore.save(next)
         _uiState.value = _uiState.value.copy(jobs = next)
     }
 }

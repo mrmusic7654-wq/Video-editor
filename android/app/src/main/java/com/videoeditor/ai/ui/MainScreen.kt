@@ -65,22 +65,31 @@ fun MainScreen(viewModel: EditorViewModel) {
                     isBusy = state.isBusy,
                     engine = state.settings.engine,
                     onLaunch = { req ->
-                        viewModel.submitEdit(req)
-                        tab = 1
+                        viewModel.submitEdit(req) {
+                            tab = 1
+                        }
                     }
                 )
                 1 -> JobsScreen(
                     jobs = state.jobs,
                     lastDownloadedPath = state.lastDownloadedPath,
+                    activeLogTitle = state.activeLogTitle,
+                    activeLogText = state.activeLogText,
+                    isBusy = state.isBusy,
+                    onSyncCloud = viewModel::syncJobsFromCloud,
                     onRefresh = viewModel::pollJob,
+                    onViewLog = viewModel::viewWorkerLog,
+                    onDismissLog = viewModel::dismissLog,
                     onDownload = viewModel::downloadJobVideo
                 )
                 else -> SettingsScreen(
                     settings = state.settings,
                     machines = state.machines,
+                    setupStatus = state.setupStatus,
                     isBusy = state.isBusy,
                     onSave = viewModel::saveSettings,
                     onRefreshMachines = viewModel::refreshMachines,
+                    onTestConnection = viewModel::testConnection,
                     onSetupCloudBox = viewModel::setupCloudBox
                 )
             }
