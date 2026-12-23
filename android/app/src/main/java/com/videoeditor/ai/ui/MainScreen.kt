@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -53,6 +54,12 @@ fun MainScreen(viewModel: EditorViewModel) {
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
+                    icon = { Icon(Icons.Filled.DesktopWindows, contentDescription = "Desktop") },
+                    label = { Text("Desktop") }
+                )
+                NavigationBarItem(
+                    selected = tab == 3,
+                    onClick = { tab = 3 },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = "Settings") },
                     label = { Text("Settings") }
                 )
@@ -81,6 +88,15 @@ fun MainScreen(viewModel: EditorViewModel) {
                     onViewLog = viewModel::viewWorkerLog,
                     onDismissLog = viewModel::dismissLog,
                     onDownload = viewModel::downloadJobVideo
+                )
+                2 -> DesktopScreen(
+                    stream = state.desktopStream,
+                    shellOutput = state.shellOutput,
+                    isBusy = state.isBusy,
+                    shellBusy = state.shellBusy,
+                    onConnect = viewModel::connectDesktop,
+                    onDisconnect = viewModel::disconnectDesktop,
+                    onRunShell = viewModel::runShellCommand
                 )
                 else -> SettingsScreen(
                     settings = state.settings,

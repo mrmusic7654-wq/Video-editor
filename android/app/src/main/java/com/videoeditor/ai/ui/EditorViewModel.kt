@@ -5,6 +5,7 @@ import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.videoeditor.ai.data.AppSettings
+import com.videoeditor.ai.data.DesktopStream
 import com.videoeditor.ai.data.EditRequest
 import com.videoeditor.ai.data.InstaBoxClient
 import com.videoeditor.ai.data.InstaBoxMachine
@@ -29,7 +30,10 @@ data class UiState(
     val bannerMessage: String? = null,
     val lastDownloadedPath: String? = null,
     val activeLogTitle: String? = null,
-    val activeLogText: String? = null
+    val activeLogText: String? = null,
+    val desktopStream: DesktopStream? = null,
+    val shellOutput: String = "Ready. Run any Linux command on your InstaBox VPS.",
+    val shellBusy: Boolean = false
 )
 
 class EditorViewModel(application: Application) : AndroidViewModel(application) {
@@ -276,6 +280,82 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
                 .onFailure { e ->
                     _uiState.value = _uiState.value.copy(isBusy = false, bannerMessage = "Download error: ${e.message}")
                 }
+        }
+    }
+
+    fun connectDesktop(viewOnly: Boolean) {
+        val settings = _uiState.value.settings
+        if (settings.instaBoxApiKey.isBlank() || settings.machineId.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                bannerMessage = "Add InstaBox API key & Machine ID in Settings first."
+            )
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isBusy = true, bannerMessage = "Starting Linux GUI desktop...")
+            runCatching {
+                client.ensureRunning(settings.instaBoxApiKey, settings.machineId)
+                client.startDesktop(settings.instaBoxApiKey, settings.machineId, 1280, 720)
+                client.createDesktopStreamUrl(settings.instaBoxApiKey, settings.machineId, viewOnly = viewOnly, ttlSeconds = 3600)
+            }.onSuccess { stream ->
+                _uiState.value = _uiState.value.copy(
+                    isBusy = false,
+                    desktopStream = stream,
+                    bannerMessage = "Linux desktop connected!"
+                )
+            }.onFailure { e ->
+                _uiState.value = _uiState.value.copy(
+                    isBusy = false,
+                    bannerMessage = "Desktop error: ${e.message}"
+                )
+            }
+        }
+    }
+
+    fun disconnectDesktop() {
+        val settings = _uiState.value.settings
+        viewModelScope.launch {
+            if (settings.instaBoxApiKey.isNotBlank() && settings.machineId.isNotBlank()) {
+                client.revokeDesktopStreamUrls(settings.instaBoxApiKey, settings.machineId)
+            }
+            _uiState.value = _uiState.value.copy(
+                desktopStream = null,
+                bannerMessage = "Desktop session locked & stream link revoked."
+            )
+        }
+    }
+
+    fun runShellCommand(command: String) {
+        val settings = _uiState.value.settings
+        if (settings.instaBoxApiKey.isBlank() || settings.machineId.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                bannerMessage = "Configure InstaBox API key & Machine ID first."
+            )
+            return
+        }
+        if (command.isBlank()) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                shellBusy = true,
+                shellOutput = "$ $command\nRunning..."
+            )
+            runCatching {
+                client.ensureRunning(settings.instaBoxApiKey, settings.machineId)
+                client.exec(settings.instaBoxApiKey, settings.machineId, command, timeoutSec = 120)
+            }.onSuccess { res ->
+                val text = buildString {
+                    append("$ ").append(command).append("\n")
+                    if (res.stdout.isNotBlank()) append(res.stdout.trimEnd()).append("\n")
+                    if (res.stderr.isNotBlank()) append("[stderr]\n").append(res.stderr.trimEnd()).append("\n")
+                    append("[exit ").append(res.exitCode).append("]")
+                }
+                _uiState.value = _uiState.value.copy(shellBusy = false, shellOutput = text)
+            }.onFailure { e ->
+                _uiState.value = _uiState.value.copy(
+                    shellBusy = false,
+                    shellOutput = "$ $command\n[error] ${e.message}"
+                )
+            }
         }
     }
 

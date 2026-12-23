@@ -14,6 +14,13 @@ data class InstaBoxMachine(
 )
 
 @Serializable
+data class DesktopStream(
+    val url: String,
+    val expiresAt: String? = null,
+    val viewOnly: Boolean = false
+)
+
+@Serializable
 data class ExecResponse(
     val stdout: String = "",
     val stderr: String = "",

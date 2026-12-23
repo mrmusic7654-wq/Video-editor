@@ -99,7 +99,7 @@ fn main() -> Result<()> {
                 let dur = sec.estimated_duration_sec.max(4.0);
                 add_chapter(&mut proj, sec.heading.clone(), cursor, cursor + dur, None)?;
 
-                let title_dur = dur.min(4.0);
+                let title_dur = dur.min(3.8);
                 add_clip(
                     &mut proj,
                     0,
@@ -116,40 +116,110 @@ fn main() -> Result<()> {
                     }),
                 )?;
 
-                if dur > title_dur + 0.5 {
-                    let quote_text = sec
-                        .body
-                        .split('.')
-                        .next()
-                        .unwrap_or(&sec.heading)
-                        .trim()
-                        .chars()
-                        .take(120)
-                        .collect::<String>();
-                    add_clip(
-                        &mut proj,
-                        0,
-                        ClipKind::KineticQuote,
-                        cursor + title_dur,
-                        cursor + dur,
-                        format!("Body {}", sec.index + 1),
-                        None,
-                        None,
-                        serde_json::json!({
-                            "eyebrow": "SCRIPT",
-                            "quote": quote_text,
-                            "attribution": title
-                        }),
-                    )?;
-                }
-
-                let cap_text = sec
+                // Split remaining section duration into varied, paced visual beats (~5-8s each).
+                let mut beat_cursor = cursor + title_dur;
+                let section_end = cursor + dur;
+                let sentences: Vec<String> = sec
                     .body
-                    .chars()
-                    .take(80)
-                    .collect::<String>();
-                if !cap_text.trim().is_empty() {
-                    add_caption(&mut proj, cursor + 0.3, cursor + dur.min(5.5), cap_text, vec![])?;
+                    .split('.')
+                    .map(|s| s.trim())
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.chars().take(120).collect::<String>())
+                    .collect();
+
+                let mut beat_idx = 0usize;
+                while beat_cursor < section_end - 0.5 {
+                    let remaining = section_end - beat_cursor;
+                    let beat_dur = if remaining <= 9.0 { remaining } else { 6.5 };
+                    let sentence = sentences
+                        .get(beat_idx % sentences.len().max(1))
+                        .cloned()
+                        .unwrap_or_else(|| sec.heading.clone());
+                    let cue_lower = sec
+                        .visual_cues
+                        .get(beat_idx)
+                        .map(|c| c.to_lowercase())
+                        .unwrap_or_default();
+
+                    if cue_lower.contains("chart") || sentence.contains('%') {
+                        add_clip(
+                            &mut proj,
+                            0,
+                            ClipKind::DataChart,
+                            beat_cursor,
+                            beat_cursor + beat_dur,
+                            format!("Chart {}", sec.index + 1),
+                            None,
+                            None,
+                            serde_json::json!({
+                                "eyebrow": "BY THE NUMBERS",
+                                "title": sec.heading,
+                                "unit": "%",
+                                "items": [
+                                    { "label": "Manual Editing", "value": 35 },
+                                    { "label": "Template Macro", "value": 62 },
+                                    { "label": "AI HyperFrames", "value": 94 }
+                                ]
+                            }),
+                        )?;
+                    } else if cue_lower.contains("lower third") || beat_idx % 3 == 2 {
+                        let role_text = sec
+                            .visual_cues
+                            .get(beat_idx)
+                            .cloned()
+                            .unwrap_or_else(|| sentence.clone());
+                        add_clip(
+                            &mut proj,
+                            0,
+                            ClipKind::LowerThird,
+                            beat_cursor,
+                            beat_cursor + beat_dur,
+                            format!("Lower Third {}", sec.index + 1),
+                            None,
+                            None,
+                            serde_json::json!({
+                                "name": sec.heading,
+                                "role": role_text
+                            }),
+                        )?;
+                    } else {
+                        let words: Vec<String> = sentence
+                            .split_whitespace()
+                            .filter(|w| w.len() > 5)
+                            .take(2)
+                            .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_string())
+                            .collect();
+                        add_clip(
+                            &mut proj,
+                            0,
+                            ClipKind::KineticQuote,
+                            beat_cursor,
+                            beat_cursor + beat_dur,
+                            format!("Quote {}-{}", sec.index + 1, beat_idx + 1),
+                            None,
+                            None,
+                            serde_json::json!({
+                                "eyebrow": format!("CHAPTER {:02}", sec.index + 1),
+                                "quote": sentence,
+                                "attribution": title,
+                                "highlightWords": words
+                            }),
+                        )?;
+                    }
+
+                    let cap_text = sentence.chars().take(78).collect::<String>();
+                    if !cap_text.trim().is_empty() {
+                        add_caption(
+                            &mut proj,
+                            beat_cursor + 0.15,
+                            (beat_cursor + beat_dur - 0.15).max(beat_cursor + 0.8),
+                            cap_text,
+                            vec![],
+                        )?;
+                    }
+
+                    beat_cursor += beat_dur;
+                    beat_idx += 1;
                 }
                 cursor += dur;
             }

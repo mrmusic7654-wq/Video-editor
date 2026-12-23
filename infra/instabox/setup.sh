@@ -109,7 +109,7 @@ else
   echo "    Node.js not found — FFmpeg renderer fallback will be used."
 fi
 
-chmod +x "${WORK_DIR}/infra/instabox/"*.sh "${WORK_DIR}/infra/instabox/run-job-sdk.py" || true
+chmod +x "${WORK_DIR}/infra/instabox/"*.sh "${WORK_DIR}/infra/instabox/run-job-sdk.py" "${WORK_DIR}/infra/instabox/render-scene.mjs" || true
 
 write_setup_status "completed" "done" 100 "Cloud box is ready to edit & render!"
 echo ""

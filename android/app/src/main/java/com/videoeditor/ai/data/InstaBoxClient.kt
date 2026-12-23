@@ -367,6 +367,66 @@ class InstaBoxClient(
         throw lastErr ?: InstaBoxApiException(500, "exec_failed", "Exec failed after retries.")
     }
 
+    suspend fun startDesktop(
+        apiKey: String,
+        machineId: String,
+        width: Int = 1280,
+        height: Int = 720
+    ) = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            put("action", "start")
+            put("width", width)
+            put("height", height)
+        }.toString()
+        val req = authRequest(apiKey, "$baseUrl/v1/machines/$machineId/desktop")
+            .post(payload.toRequestBody(jsonMedia))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            val body = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful && resp.code != 409) {
+                throw parseApiError(resp.code, body, resp.header("Retry-After"))
+            }
+        }
+    }
+
+    suspend fun createDesktopStreamUrl(
+        apiKey: String,
+        machineId: String,
+        viewOnly: Boolean = false,
+        ttlSeconds: Int = 3600
+    ): DesktopStream = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            put("viewOnly", viewOnly)
+            put("ttlSeconds", ttlSeconds.coerceIn(60, 86400))
+        }.toString()
+        val req = authRequest(apiKey, "$baseUrl/v1/machines/$machineId/desktop/stream")
+            .post(payload.toRequestBody(jsonMedia))
+            .build()
+        http.newCall(req).execute().use { resp ->
+            val body = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                throw parseApiError(resp.code, body, resp.header("Retry-After"))
+            }
+            val obj = runCatching { json.parseToJsonElement(body).asObj() }.getOrNull()
+                ?: throw InstaBoxApiException(resp.code, "invalid_json", "Invalid desktop stream JSON.")
+            val url = obj["url"].strOrNull()
+                ?: obj["streamUrl"].strOrNull()
+                ?: obj["stream"].asObj()?.get("url").strOrNull()
+                ?: throw InstaBoxApiException(resp.code, "missing_url", "Desktop stream response missing url.")
+            val expiresAt = obj["expiresAt"].strOrNull()
+            DesktopStream(url = url, expiresAt = expiresAt, viewOnly = viewOnly)
+        }
+    }
+
+    suspend fun revokeDesktopStreamUrls(apiKey: String, machineId: String) = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = authRequest(apiKey, "$baseUrl/v1/machines/$machineId/desktop/stream")
+                .delete()
+                .build()
+            http.newCall(req).execute().close()
+        }
+    }
+
     suspend fun uploadBytes(
         apiKey: String,
         machineId: String,
