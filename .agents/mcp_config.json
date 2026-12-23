@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "video-editor": {
+      "command": "video-editor-mcp",
+      "args": [],
+      "env": {
+        "VIDEO_EDITOR_JOBS_DIR": "/data/jobs",
+        "VIDEO_EDITOR_TEMPLATES_DIR": "/data/video-editor/templates/hyperframes"
+      }
+    }
+  }
+}

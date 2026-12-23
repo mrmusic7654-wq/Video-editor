@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Title Card</title>
+    <link rel="stylesheet" href="base.css" />
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 4.0,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "eyebrow": "CHAPTER 01",
+        "title": "How AI Automates Long-Form Editing",
+        "subtitle": "From raw script to frame-accurate motion graphics",
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div class="hf-safe">
+        <div id="eyebrow" class="hf-eyebrow"></div>
+        <h1 id="title" class="hf-title"></h1>
+        <p id="subtitle" class="hf-subtitle"></p>
+        <div id="bar" class="hf-accent-bar"></div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var data = window.__HF_DATA__ || {};
+        var eyebrow = document.getElementById("eyebrow");
+        var title = document.getElementById("title");
+        var subtitle = document.getElementById("subtitle");
+        var bar = document.getElementById("bar");
+
+        eyebrow.textContent = data.eyebrow || "";
+        title.textContent = data.title || "";
+        subtitle.textContent = data.subtitle || "";
+
+        window.__hf.configure(data, function (t, dur, h) {
+          var fadeOut = 1 - h.easeOutCubic(h.progress(t, Math.max(0, dur - 0.55), dur));
+          var eIn = h.easeOutCubic(h.progress(t, 0.05, 0.65));
+          var tIn = h.easeOutCubic(h.progress(t, 0.18, 0.9));
+          var sIn = h.easeOutCubic(h.progress(t, 0.35, 1.1));
+          var bIn = h.easeInOutQuart(h.progress(t, 0.25, 1.05));
+
+          eyebrow.style.opacity = String(eIn * fadeOut);
+          eyebrow.style.transform = "translateY(" + ((1 - eIn) * 28).toFixed(2) + "px)";
+
+          title.style.opacity = String(tIn * fadeOut);
+          title.style.transform = "translateY(" + ((1 - tIn) * 44).toFixed(2) + "px)";
+
+          subtitle.style.opacity = String(sIn * fadeOut);
+          subtitle.style.transform = "translateY(" + ((1 - sIn) * 26).toFixed(2) + "px)";
+
+          bar.style.opacity = String(bIn * fadeOut);
+          bar.style.transform = "scaleX(" + bIn.toFixed(4) + ")";
+        });
+      })();
+    </script>
+  </body>
+</html>

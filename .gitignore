@@ -1,0 +1,32 @@
+# Rust build artifacts
+/target
+Cargo.lock
+
+# Android / Gradle
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Runtime / secrets (never commit keys!)
+.env
+.env.*
+*.local.json
+.agents/settings.json
+!*.example.json
+
+# Rendered media & temp jobs
+/jobs
+/out
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+node_modules/
+__pycache__/
+*.pyc

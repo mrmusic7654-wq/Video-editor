@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kinetic Quote</title>
+    <link rel="stylesheet" href="base.css" />
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 5.0,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "eyebrow": "KEY INSIGHT",
+        "quote": "Every cut should earn the viewer's next second of attention.",
+        "attribution": "Editing Principle",
+        "highlightWords": ["cut", "next", "attention"],
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div class="hf-safe">
+        <div id="eyebrow" class="hf-eyebrow"></div>
+        <div id="quote" class="hf-title" style="font-size: 76px; line-height: 1.18;"></div>
+        <div id="attr" class="hf-subtitle"></div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var data = window.__HF_DATA__ || {};
+        var eyebrow = document.getElementById("eyebrow");
+        var quoteEl = document.getElementById("quote");
+        var attr = document.getElementById("attr");
+
+        eyebrow.textContent = data.eyebrow || "";
+        attr.textContent = data.attribution ? "— " + data.attribution : "";
+
+        var highlights = (data.highlightWords || []).map(function (w) {
+          return String(w).toLowerCase().replace(/[^a-z0-9]/g, "");
+        });
+
+        var words = String(data.quote || "").split(/\s+/).filter(Boolean);
+        var spans = words.map(function (word) {
+          var span = document.createElement("span");
+          span.textContent = word + " ";
+          span.style.display = "inline-block";
+          span.style.marginRight = "0.22em";
+          var normalized = word.toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (highlights.indexOf(normalized) !== -1) {
+            span.style.color = "var(--hf-accent2)";
+          }
+          quoteEl.appendChild(span);
+          return span;
+        });
+
+        window.__hf.configure(data, function (t, dur, h) {
+          var revealWindow = Math.max(1.2, dur * 0.65);
+          var fadeOut = 1 - h.easeOutCubic(h.progress(t, Math.max(0, dur - 0.5), dur));
+          var eIn = h.easeOutCubic(h.progress(t, 0.05, 0.5));
+          eyebrow.style.opacity = String(eIn * fadeOut);
+
+          for (var i = 0; i < spans.length; i++) {
+            var start = (i / Math.max(1, spans.length)) * revealWindow + 0.15;
+            var p = h.easeOutCubic(h.progress(t, start, start + 0.4));
+            spans[i].style.opacity = String(p * fadeOut);
+            spans[i].style.transform = "translateY(" + ((1 - p) * 24).toFixed(2) + "px)";
+          }
+
+          var aIn = h.easeOutCubic(h.progress(t, revealWindow, revealWindow + 0.55));
+          attr.style.opacity = String(aIn * fadeOut);
+        });
+      })();
+    </script>
+  </body>
+</html>

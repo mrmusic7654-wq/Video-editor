@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>B-Roll Ken Burns</title>
+    <link rel="stylesheet" href="base.css" />
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 6.0,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "imageSrc": "",
+        "headline": "",
+        "zoomFrom": 1.0,
+        "zoomTo": 1.08,
+        "panX": -1.5,
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div class="hf-media-layer">
+        <img id="media-img" alt="B-roll" />
+        <div class="hf-media-vignette"></div>
+      </div>
+      <div class="hf-safe" style="justify-content: flex-end; padding-bottom: 12%;">
+        <div id="headline" class="hf-title" style="font-size: 58px; text-shadow: 0 8px 28px rgba(0,0,0,0.65);"></div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var data = window.__HF_DATA__ || {};
+        var img = document.getElementById("media-img");
+        var headline = document.getElementById("headline");
+
+        if (data.imageSrc) {
+          img.src = data.imageSrc;
+          img.style.display = "block";
+        } else {
+          img.style.display = "none";
+        }
+        headline.textContent = data.headline || "";
+
+        var z0 = typeof data.zoomFrom === "number" ? data.zoomFrom : 1.0;
+        var z1 = typeof data.zoomTo === "number" ? data.zoomTo : 1.08;
+        var panX = typeof data.panX === "number" ? data.panX : -1.5;
+
+        window.__hf.configure(data, function (t, dur, h) {
+          var p = h.easeInOutSine(h.progress(t, 0, dur));
+          var scale = h.lerp(z0, z1, p);
+          var tx = h.lerp(0, panX, p);
+          img.style.transform = "scale(" + scale.toFixed(4) + ") translateX(" + tx.toFixed(2) + "%)";
+
+          var hIn = h.easeOutCubic(h.progress(t, 0.2, 0.8));
+          var hOut = 1 - h.easeOutCubic(h.progress(t, Math.max(0.85, dur - 0.5), dur));
+          headline.style.opacity = String(hIn * hOut);
+        });
+      })();
+    </script>
+  </body>
+</html>

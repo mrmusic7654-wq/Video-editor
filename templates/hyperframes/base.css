@@ -1,0 +1,228 @@
+:root {
+  --hf-bg: #0b0f17;
+  --hf-surface: #121a2a;
+  --hf-fg: #f4f7fb;
+  --hf-muted: #94a3b8;
+  --hf-accent: #38bdf8;
+  --hf-accent2: #f59e0b;
+  --hf-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  background: var(--hf-bg);
+  color: var(--hf-fg);
+  font-family: var(--hf-font);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#hf-stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 15% 18%, color-mix(in srgb, var(--hf-accent) 22%, transparent), transparent 46%),
+    radial-gradient(circle at 85% 82%, color-mix(in srgb, var(--hf-accent2) 18%, transparent), transparent 45%),
+    var(--hf-bg);
+}
+
+.hf-safe {
+  position: absolute;
+  inset: 8% 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+body[data-aspect="9:16"] .hf-safe {
+  inset: 12% 7% 20% 7%;
+}
+
+.hf-eyebrow {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hf-accent);
+  margin-bottom: 24px;
+}
+
+body[data-aspect="9:16"] .hf-eyebrow {
+  font-size: 32px;
+}
+
+.hf-title {
+  font-size: 92px;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--hf-fg);
+  max-width: 1450px;
+}
+
+body[data-aspect="9:16"] .hf-title {
+  font-size: 86px;
+}
+
+.hf-subtitle {
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--hf-muted);
+  margin-top: 28px;
+  max-width: 1180px;
+}
+
+.hf-accent-bar {
+  width: 180px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--hf-accent), var(--hf-accent2));
+  margin-top: 38px;
+  transform-origin: left center;
+}
+
+.hf-caption-wrap {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 8%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+body[data-aspect="9:16"] .hf-caption-wrap {
+  bottom: 18%;
+}
+
+#hf-caption {
+  display: inline-block;
+  max-width: 88%;
+  padding: 16px 32px;
+  border-radius: 18px;
+  background: rgba(5, 8, 15, 0.78);
+  color: #ffffff;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  opacity: 0;
+}
+
+.hf-hl {
+  color: var(--hf-accent2);
+}
+
+.hf-lower-third {
+  position: absolute;
+  left: 7%;
+  bottom: 13%;
+  display: flex;
+  align-items: stretch;
+  background: color-mix(in srgb, var(--hf-surface) 92%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.hf-lower-third-accent {
+  width: 12px;
+  background: linear-gradient(180deg, var(--hf-accent), var(--hf-accent2));
+}
+
+.hf-lower-third-body {
+  padding: 24px 42px;
+}
+
+.hf-lower-third-name {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hf-lower-third-role {
+  font-size: 28px;
+  color: var(--hf-muted);
+  margin-top: 6px;
+}
+
+.hf-chart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 42px;
+  width: 100%;
+  max-width: 1460px;
+}
+
+.hf-chart-row {
+  display: grid;
+  grid-template-columns: 320px 1fr 160px;
+  align-items: center;
+  gap: 28px;
+}
+
+body[data-aspect="9:16"] .hf-chart-row {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.hf-chart-label {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.hf-chart-track {
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.hf-chart-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--hf-accent), var(--hf-accent2));
+  transform-origin: left center;
+}
+
+.hf-chart-value {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--hf-accent2);
+  text-align: right;
+}
+
+.hf-media-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hf-media-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.hf-media-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.1) 45%, rgba(0, 0, 0, 0.72) 100%);
+}

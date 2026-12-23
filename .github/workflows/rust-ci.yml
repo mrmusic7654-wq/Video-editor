@@ -1,0 +1,54 @@
+name: Rust CI
+
+on:
+  push:
+    branches: ["main", "arena/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg for optional integration checks
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml') }}
+
+      - name: Run unit tests
+        run: cargo test --workspace --all-targets
+
+      - name: Run workspace validator (skills, MCP, HyperFrames HTML)
+        run: node scripts/validate.mjs
+
+      - name: Build release binaries
+        run: cargo build --release --workspace
+
+      - name: Smoke test MCP initialize + tools/list
+        run: |
+          printf '%s\n%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0.1.0"}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+          | ./target/release/video-editor-mcp | grep -q "parse_script"
+
+      - name: Upload Linux worker binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-editor-linux-x86_64
+          path: |
+            target/release/video-editor
+            target/release/video-editor-mcp

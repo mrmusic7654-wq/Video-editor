@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chapter Roadmap</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      .hf-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        margin-top: 38px;
+        width: 100%;
+        max-width: 1360px;
+      }
+      .hf-step {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 24px 32px;
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--hf-surface) 90%, transparent);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .hf-step.active {
+        border-color: var(--hf-accent);
+        background: color-mix(in srgb, var(--hf-accent) 14%, var(--hf-surface));
+      }
+      .hf-step-num {
+        width: 60px;
+        height: 60px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--hf-accent), var(--hf-accent2));
+        color: #06131e;
+        font-size: 32px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .hf-step-text {
+        font-size: 36px;
+        font-weight: 700;
+      }
+    </style>
+    <script>
+      window.__HF_DATA__ = /*HF_DATA*/{
+        "duration": 5.0,
+        "fps": 30,
+        "aspect": "16:9",
+        "theme": "editorial-dark",
+        "eyebrow": "ROADMAP",
+        "title": "What You Will Learn",
+        "activeIndex": 0,
+        "steps": [
+          "Structure & Hook Engineering",
+          "Deterministic HyperFrames Scenes",
+          "QA Linting & Chunked Rendering"
+        ],
+        "captions": []
+      }/*END_HF_DATA*/;
+    </script>
+  </head>
+  <body>
+    <div id="hf-stage">
+      <div class="hf-safe">
+        <div id="eyebrow" class="hf-eyebrow"></div>
+        <h2 id="title" class="hf-title" style="font-size: 68px;"></h2>
+        <div id="steps" class="hf-steps"></div>
+      </div>
+      <div class="hf-caption-wrap"><div id="hf-caption"></div></div>
+    </div>
+    <script src="runtime.js"></script>
+    <script>
+      (function () {
+        var d = window.__HF_DATA__ || {};
+        var eyebrow = document.getElementById("eyebrow");
+        var title = document.getElementById("title");
+        var stepsWrap = document.getElementById("steps");
+
+        eyebrow.textContent = d.eyebrow || "";
+        title.textContent = d.title || "";
+
+        var activeIdx = Number(d.activeIndex) || 0;
+        var rows = (Array.isArray(d.steps) ? d.steps : []).map(function (label, i) {
+          var row = document.createElement("div");
+          row.className = i === activeIdx ? "hf-step active" : "hf-step";
+
+          var num = document.createElement("div");
+          num.className = "hf-step-num";
+          num.textContent = String(i + 1);
+
+          var txt = document.createElement("div");
+          txt.className = "hf-step-text";
+          txt.textContent = String(label);
+
+          row.appendChild(num);
+          row.appendChild(txt);
+          stepsWrap.appendChild(row);
+          return row;
+        });
+
+        window.__hf.configure(d, function (t, dur, h) {
+          var out = 1 - h.easeOutCubic(h.progress(t, Math.max(0, dur - 0.5), dur));
+          var hIn = h.easeOutCubic(h.progress(t, 0.05, 0.6));
+          eyebrow.style.opacity = String(hIn * out);
+          title.style.opacity = String(hIn * out);
+
+          rows.forEach(function (row, i) {
+            var p = h.easeOutCubic(h.progress(t, 0.25 + i * 0.22, 0.85 + i * 0.22));
+            row.style.opacity = String(p * out);
+            row.style.transform = "translateX(" + ((1 - p) * -45).toFixed(2) + "px)";
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

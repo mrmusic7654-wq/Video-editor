@@ -1,0 +1,9 @@
+{
+  "modelProvider": "gemini",
+  "agentMode": "auto",
+  "permissions": {
+    "allow": [
+      "mcp(video-editor/*)"
+    ]
+  }
+}
