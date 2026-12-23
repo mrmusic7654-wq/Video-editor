@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Generated frames / previews (keep the final mp4 in output/)
+motion_graphics/**/test_frame_*.png
