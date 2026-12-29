@@ -1,0 +1,61 @@
+name: Edit video
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: Direct public URL to a video file (max 1 GiB)
+        required: true
+        type: string
+      brief:
+        description: Editing instructions (e.g. trim pauses, brighten, 1080p)
+        required: true
+        type: string
+      model:
+        description: Gemini model
+        required: false
+        default: gemini-2.5-flash
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  edit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Download source video
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request
+          url = os.environ['VIDEO_URL']
+          req = urllib.request.Request(url, headers={'User-Agent': 'video-editor-action/1.0'})
+          with urllib.request.urlopen(req, timeout=60) as r, open('source.bin', 'wb') as out:
+              total = 0
+              while True:
+                  chunk = r.read(1024 * 1024)
+                  if not chunk: break
+                  total += len(chunk)
+                  if total > 1024**3: raise SystemExit('Input exceeds 1 GiB limit')
+                  out.write(chunk)
+          PY
+      - name: Generate and validate edit plan
+        env:
+          GEMINI_API: ${{ secrets.GEMINI_API }}
+          EDIT_BRIEF: ${{ inputs.brief }}
+          GEMINI_MODEL: ${{ inputs.model }}
+        run: python3 scripts/edit_video.py plan --input source.bin --output plan.json
+      - name: Render edited video
+        run: python3 scripts/edit_video.py render --input source.bin --plan plan.json --output edited.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edited-video
+          path: edited.mp4
+          if-no-files-found: error
+          retention-days: 7
