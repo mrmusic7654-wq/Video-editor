@@ -1,0 +1,15 @@
+#!/bin/sh
+# PocketOS timer: timer <seconds>  - counts down and beeps at the end.
+
+s=${1:-10}
+case "$s" in
+    *[!0-9]*|"") echo "usage: timer <seconds>"; exit 1 ;;
+esac
+
+while [ "$s" -gt 0 ]; do
+    printf "\r  %4d s left " "$s"
+    sleep 1
+    s=$((s - 1))
+done
+printf "\r  Time is up!     \n"
+printf '\a'

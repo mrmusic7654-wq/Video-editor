@@ -1,0 +1,10 @@
+# The build tree (kernel sources, objects, ~2 GB) is not kept in git.
+build/
+# Built artifacts (produced by build-system/build.sh or by the Actions workflow).
+pocketos.efi
+BOOTX64.EFI
+serial.log
+disk.img
+part.img
+vars.fd
+__pycache__/

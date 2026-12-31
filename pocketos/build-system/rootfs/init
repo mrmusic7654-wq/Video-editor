@@ -1,0 +1,33 @@
+#!/bin/sh
+# PocketOS init - the whole operating system lives inside this one file.
+
+echo "<4>pocketos: init started" > /dev/kmsg 2>/dev/null
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+[ -c /dev/console ] || mknod -m 600 /dev/console c 5 1 2>/dev/null
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts 2>/dev/null
+mount -t tmpfs -o mode=1777 tmpfs /tmp
+mount -t tmpfs -o mode=0755 tmpfs /run
+mount -t tmpfs -o mode=0755 tmpfs /var 2>/dev/null
+mkdir -p /var/log /var/run /var/tmp /var/lock /var/lib /var/spool
+mount -t tmpfs -o mode=0755 tmpfs /mnt 2>/dev/null
+
+hostname -F /etc/hostname 2>/dev/null
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export HOME=/root
+export TERM=${TERM:-linux}
+export PS1='pocketos:\w\$ '
+
+[ -x /etc/profile ] && . /etc/profile
+
+# Power-on self-test: results go to the screen and to the kernel log
+# (so they also reach the serial port).
+/usr/bin/selftest 2>/dev/null
+
+echo "<4>pocketos: init reached the shell stage" > /dev/kmsg 2>/dev/null
+cat /etc/motd 2>/dev/null
+
+exec setsid cttyhack /bin/sh

@@ -1,0 +1,31 @@
+#!/bin/sh
+# PocketOS notes: plain-text notes in /root/notes, edited with vi.
+# The root filesystem lives in RAM, so notes are lost at power off unless
+# you copy them to a disk (see 'disks').
+
+D=/root/notes
+mkdir -p "$D"
+
+while :; do
+    echo ""
+    echo "=== Notes ($D) ==="
+    ls "$D" 2>/dev/null | sed 's/^/  /'
+    echo "[n] new/edit   [o] open   [d] delete   [q] quit"
+    printf "> "
+    read -r c || exit 0
+    case "$c" in
+        n|o)
+            printf "name: "
+            read -r f
+            if [ -n "$f" ]; then
+                vi "$D/$f"
+            fi
+            ;;
+        d)
+            printf "name: "
+            read -r f
+            [ -n "$f" ] && rm -f "$D/$f"
+            ;;
+        q) exit 0 ;;
+    esac
+done

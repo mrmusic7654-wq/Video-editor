@@ -1,0 +1,10 @@
+#!/bin/sh
+IFACE=${1:-}
+if [ -z "$IFACE" ]; then
+    for i in eth0 eth1 usb0 wlan0; do
+        [ -d "/sys/class/net/$i" ] && IFACE=$i && break
+    done
+fi
+[ -z "$IFACE" ] && IFACE=eth0
+ip link set "$IFACE" down 2>/dev/null || ifconfig "$IFACE" down
+echo "$IFACE is down"

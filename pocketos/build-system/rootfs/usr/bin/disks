@@ -1,0 +1,21 @@
+#!/bin/sh
+# PocketOS disk overview: block devices and mounted filesystems.
+
+echo "Block devices:"
+for d in /sys/block/*; do
+    [ -e "$d" ] || continue
+    name=$(basename "$d")
+    sectors=$(cat "$d/size" 2>/dev/null || echo 0)
+    mb=$((sectors * 512 / 1024 / 1024))
+    removable=$(cat "$d/removable" 2>/dev/null)
+    printf "  %-10s %8s MB   removable=%s\n" "$name" "$mb" "$removable"
+done
+
+echo ""
+echo "Mounted filesystems:"
+grep -v -E ' (proc|sysfs|devtmpfs|devpts|cgroup|cgroup2|tmpfs|mqueue|debugfs|securityfs|pstore|bpf|tracefs|configfs|hugetlbfs|autofs) ' /proc/mounts \
+    | sed 's/^/  /'
+
+echo ""
+echo "To use a disk:  mount -t vfat /dev/sda1 /mnt   (then 'files /mnt')"
+echo "To copy notes:  cp -r /root/notes /mnt/"

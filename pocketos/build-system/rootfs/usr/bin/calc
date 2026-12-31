@@ -1,0 +1,23 @@
+#!/bin/sh
+# PocketOS calculator.
+#   calc 2+3*4          -> 14
+#   calc                -> interactive prompt (q to quit)
+# Expressions use awk syntax: + - * / % ^ and sqrt() log() exp() sin() cos().
+
+calc_one() {
+    awk "BEGIN { printf \"%.10g\n\", $1 }" 2>/dev/null || echo "error"
+}
+
+if [ $# -gt 0 ]; then
+    calc_one "$*"
+    exit 0
+fi
+
+echo "PocketOS calculator - type an expression, 'q' to quit"
+while printf "calc> " && read -r line; do
+    case "$line" in
+        q|quit|exit) break ;;
+        "") continue ;;
+    esac
+    calc_one "$line"
+done

@@ -1,0 +1,60 @@
+#!/bin/sh
+# PocketOS menu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export TERM=${TERM:-linux}
+
+pause() {
+    printf "\n    Press Enter to continue..."
+    read -r _
+}
+
+while :; do
+    clear 2>/dev/null
+    cat <<'EOF'
+
+   ___      _   _        ___  ____
+  | _ \___ | |_| | ___  / _ \/ ___|
+  |  _/ _ \|  _| |/ -_) \___ \___
+  |_| \___/ \__|_|\___| |___/___/
+
+        PocketOS 1.1 - one file, one OS
+
+    Tools                         Games
+    -----                         -----
+    1) System information         8) Snake
+    2) Calculator                 9) Game of Life
+    3) Notes                     
+    4) File browser              Network
+    5) Disks                     -------
+    6) Timer                     10) Network up (DHCP)
+    7) Process monitor (top)     11) Network status
+                                 12) Web server (:8080)
+
+    13) Self-test      14) Shell      15) Reboot      16) Power off
+    0) Exit to shell
+EOF
+    printf "\n    Choose: "
+    read -r c || exit 0
+    case "$c" in
+        1) sysinfo ;;
+        2) calc ;;
+        3) notes ;;
+        4) files ;;
+        5) disks ;;
+        6) printf "    Seconds: "; read -r s; timer "$s" ;;
+        7) top ;;
+        8) snake ;;
+        9) life ;;
+        10) netup ;;
+        11) ip addr 2>/dev/null || ifconfig; echo; ip route 2>/dev/null || route ;;
+        12) echo "Serving / on :8080 (Ctrl-C to stop)"; httpd -p 8080 -h / ;;
+        13) selftest ;;
+        14) /bin/sh ;;
+        15) reboot ;;
+        16) poweroff ;;
+        0) exec /bin/sh ;;
+        "") continue ;;
+        *) echo "    ??" ;;
+    esac
+    pause
+done
