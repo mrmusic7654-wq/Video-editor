@@ -76,7 +76,7 @@ jobs:
             -drive if=pflash,format=raw,file=vars.fd \
             -drive if=none,id=sd,format=raw,file=disk.img \
             -device ahci,id=ahci -device ide-hd,drive=sd,bus=ahci.0 \
-            -serial file:serial.log -no-reboot 2>qemu.err &
+            -serial stdio -monitor none -no-reboot </dev/null >serial.log 2>qemu.err &
           QPID=$!
           for i in $(seq 1 240); do
             if grep -q 'POCKETOS-SELFTEST-DONE' serial.log 2>/dev/null; then break; fi
