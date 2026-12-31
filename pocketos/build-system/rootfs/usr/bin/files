@@ -1,0 +1,45 @@
+#!/bin/sh
+# PocketOS file browser.
+#   <number>  open a folder, or view a file
+#   ..        go up
+#   q         quit
+
+cd "${1:-/}" || exit 1
+
+while :; do
+    echo ""
+    echo "  $PWD"
+    echo "  -----------------------------------------"
+    n=0
+    set -- *
+    for f in "$@"; do
+        [ -e "$f" ] || continue
+        n=$((n + 1))
+        if [ -d "$f" ]; then
+            printf "  %3d) %s/\n" "$n" "$f"
+        else
+            printf "  %3d) %s  (%s bytes)\n" "$n" "$f" "$(wc -c < "$f" 2>/dev/null)"
+        fi
+    done
+    [ "$n" -eq 0 ] && echo "  (empty)"
+    printf "\n  number, .. up, q quit > "
+    read -r c || exit 0
+    case "$c" in
+        q) exit 0 ;;
+        ..) cd .. ;;
+        "") ;;
+        *[!0-9]*) echo "  ??" ;;
+        *)
+            if [ "$c" -ge 1 ] && [ "$c" -le "$n" ]; then
+                eval "t=\${$c}"
+                if [ -d "$t" ]; then
+                    cd "$t" || true
+                else
+                    less "$t"
+                fi
+            else
+                echo "  no such entry"
+            fi
+            ;;
+    esac
+done

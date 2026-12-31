@@ -1,0 +1,14 @@
+
++---------------------------------------------------------+
+|                    PocketOS 1.0                         |
+|        a complete little OS inside a single file        |
++---------------------------------------------------------+
+
+  Your shell is busybox ash. Type 'pocket' for a menu,
+  'sysinfo' for system information, or 'help' to list
+  every command available on this system.
+
+  Filesystems: ext4 vfat exfat ntfs iso9660  |  Tools: vi top
+  wget httpd nc telnet ping ip ifconfig tar gzip xz ...
+
++---------------------------------------------------------+

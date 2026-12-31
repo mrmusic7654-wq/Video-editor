@@ -1,0 +1,50 @@
+diff --git a/Makefile b/Makefile
+index 68a8faff2..056e673f6 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1329,9 +1329,13 @@ vdso_install:
+ # ---------------------------------------------------------------------------
+ # Tools
+ 
+-ifdef CONFIG_OBJTOOL
+-prepare: tools/objtool
+-endif
++# PocketOS: objtool needs libelf, which is not available in this build
++# environment.  Every objtool build-time pass is optional (ORC table,
++# retpoline/IBT validation, static calls); the frame-pointer unwinder is used
++# instead, so do not build tools/objtool.
++# ifdef CONFIG_OBJTOOL
++# prepare: tools/objtool
++# endif
+ 
+ ifdef CONFIG_BPF
+ ifdef CONFIG_DEBUG_INFO_BTF
+diff --git a/kernel/module/Kconfig b/kernel/module/Kconfig
+index 7c6588148..3a8f07ba1 100644
+--- a/kernel/module/Kconfig
++++ b/kernel/module/Kconfig
+@@ -1,7 +1,7 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ menuconfig MODULES
+ 	bool "Enable loadable module support"
+-	modules
++	option modules
+ 	select EXECMEM
+ 	help
+ 	  Kernel modules are small pieces of compiled code which can
+diff --git a/scripts/Makefile.lib b/scripts/Makefile.lib
+index 01a9f567d..53ca2e366 100644
+--- a/scripts/Makefile.lib
++++ b/scripts/Makefile.lib
+@@ -266,8 +266,9 @@ objtool-args = $(objtool-args-y)					\
+ 
+ delay-objtool := $(or $(CONFIG_LTO_CLANG),$(CONFIG_X86_KERNEL_IBT))
+ 
+-cmd_objtool = $(if $(objtool-enabled), ; $(objtool) $(objtool-args) $@)
+-cmd_gen_objtooldep = $(if $(objtool-enabled), { echo ; echo '$@: $$(wildcard $(objtool))' ; } >> $(dot-target).cmd)
++# PocketOS: objtool disabled (no libelf in the build environment).
++cmd_objtool =
++cmd_gen_objtooldep =
+ 
+ endif # CONFIG_OBJTOOL
+ 

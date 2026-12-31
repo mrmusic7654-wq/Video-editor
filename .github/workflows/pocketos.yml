@@ -1,0 +1,70 @@
+name: PocketOS build and VM test
+
+# Builds pocketos.efi from source, boots it in QEMU (UEFI firmware, 4 GB RAM,
+# 2 CPUs - like the target laptop) and checks the on-boot self-test.
+
+on:
+  push:
+    paths:
+      - 'pocketos/**'
+      - '.github/workflows/pocketos.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git curl bc python3-pip
+          python3 -m pip install --break-system-packages kconfiglib
+
+      - name: Build PocketOS (kernel + initramfs)
+        working-directory: pocketos/build-system
+        run: sh build.sh
+
+      - name: Boot the image in QEMU (UEFI, 4 GB RAM)
+        working-directory: pocketos
+        run: |
+          sudo apt-get install -y qemu-system-x86 ovmf mtools dosfstools fdisk
+          # Build a small GPT-less disk: one EFI System Partition at 1 MiB.
+          truncate -s 128M disk.img
+          printf 'label: dos\nstart=2048, type=ef\n' | sfdisk disk.img
+          truncate -s 127M part.img
+          mkfs.vfat -F 32 -n POCKETOS part.img
+          mmd -i part.img ::/EFI ::/EFI/BOOT
+          mcopy -i part.img pocketos.efi ::/EFI/BOOT/BOOTX64.EFI
+          dd if=part.img of=disk.img bs=1M seek=1 conv=notrunc status=none
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 \
+            -m 4096 -smp 2 -display none \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -drive if=none,id=sd,format=raw,file=disk.img \
+            -device ahci,id=ahci -device ide-hd,drive=sd,bus=ahci.0 \
+            -serial file:serial.log -no-reboot &
+          QPID=$!
+          for i in $(seq 1 240); do
+            if grep -q 'POCKETOS-SELFTEST-DONE' serial.log 2>/dev/null; then break; fi
+            sleep 2
+          done
+          kill $QPID 2>/dev/null || true
+          echo "===== serial log ====="
+          cat serial.log || true
+          echo "===== self-test result ====="
+          grep 'POCKETOS-SELFTEST-DONE' serial.log
+          grep -q 'POCKETOS-SELFTEST-DONE failures=0' serial.log
+
+      - name: Upload image and boot log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketos
+          path: |
+            pocketos/pocketos.efi
+            pocketos/serial.log
+          if-no-files-found: warn

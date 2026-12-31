@@ -1,0 +1,38 @@
+#!/bin/sh
+# PocketOS power-on self-test.
+# Prints one PASS/FAIL line per check and a final marker that automated
+# tests (and people reading a serial log) can look for.
+
+fails=0
+
+log() {
+    echo "$1"
+    echo "<4>pocketos: $1" > /dev/kmsg 2>/dev/null
+}
+
+check() {
+    name=$1
+    shift
+    if "$@" >/dev/null 2>&1; then
+        log "[PASS] $name"
+    else
+        log "[FAIL] $name"
+        fails=$((fails + 1))
+    fi
+}
+
+check "proc mounted"        grep -q ' /proc proc ' /proc/mounts
+check "sysfs mounted"       grep -q ' /sys sysfs ' /proc/mounts
+check "tmp is writable"     sh -c 'echo ok > /tmp/.selftest && rm -f /tmp/.selftest'
+check "shell arithmetic"    test "$((2 + 2))" -eq 4
+check "awk works"           sh -c "echo 3 | awk '{print \$1 * 2}' | grep -q 6"
+check "calculator works"    sh -c 'test "$(calc 2+3*4)" = 14'
+check "memory visible"      grep -q MemTotal /proc/meminfo
+check "cpu visible"         grep -q processor /proc/cpuinfo
+check "ext4 support"        grep -q ext4 /proc/filesystems
+check "vfat support"        grep -q vfat /proc/filesystems
+check "sysinfo runs"        sysinfo
+check "network tools"       command -v udhcpc
+
+log "POCKETOS-SELFTEST-DONE failures=$fails"
+[ "$fails" -eq 0 ]

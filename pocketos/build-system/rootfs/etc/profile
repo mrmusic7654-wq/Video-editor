@@ -1,0 +1,8 @@
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export HOME=/root
+export TERM=${TERM:-linux}
+export PS1='pocketos:\w\$ '
+alias ll='ls -l'
+alias la='ls -la'
+alias ..='cd ..'
+cd "$HOME" 2>/dev/null || cd /

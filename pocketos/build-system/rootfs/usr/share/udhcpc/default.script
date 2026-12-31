@@ -1,0 +1,17 @@
+#!/bin/sh
+# udhcpc client script for PocketOS
+interface=${interface:-eth0}
+
+case "$1" in
+    deconfig)
+        ifconfig "$interface" up 2>/dev/null
+        ;;
+    bound|renew)
+        ifconfig "$interface" "$ip" ${subnet:+netmask $subnet} up 2>/dev/null
+        [ -n "$router" ] && route add default gw "$router" dev "$interface" 2>/dev/null
+        [ -n "$dns" ] && echo "nameserver $dns" > /etc/resolv.conf 2>/dev/null
+        ;;
+    leasefail|nak)
+        ;;
+esac
+exit 0
