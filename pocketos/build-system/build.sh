@@ -66,6 +66,9 @@ cd busybox
 if [ ! -f .config ]; then
     make defconfig >/dev/null
     sed -i 's/^# CONFIG_STATIC is not set$/CONFIG_STATIC=y/' .config
+    # 'tc' (traffic control) does not build against newer kernel headers and
+    # PocketOS does not need it.
+    sed -i 's/^CONFIG_TC=y$/# CONFIG_TC is not set/' .config
     make oldconfig </dev/null >/dev/null
 fi
 make -j"$JOBS" >/dev/null
