@@ -103,5 +103,6 @@ jobs:
           name: pocketos
           path: |
             pocketos/pocketos.efi
+            pocketos/BOOTX64.EFI
             pocketos/serial.log
           if-no-files-found: warn
