@@ -86,6 +86,7 @@ jobs:
           cat qemu.err || true
           if ! grep -q 'POCKETOS-SELFTEST-DONE failures=0' serial.log; then
             {
+              echo "file: $(ls -l pocketos.efi)"; objdump -h pocketos.efi | head -30; mdir -i part.img ::/EFI/BOOT || true
               echo "QEMU stderr:"; tail -n 20 qemu.err
               echo "Serial log:"; tail -n 60 serial.log
             } | cut -c1-200 > diag.txt
