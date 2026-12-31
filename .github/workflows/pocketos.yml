@@ -65,9 +65,9 @@ jobs:
           dd if=part.img of=disk.img bs=1M seek=1 conv=notrunc status=none
           cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
           # Use KVM when the runner offers it (much faster); otherwise emulate.
-          ACCEL="-accel tcg"; CPU="-cpu max"
+          ACCEL="-accel tcg"; CPU="-cpu qemu64"
           if sudo chmod 666 /dev/kvm 2>/dev/null && [ -w /dev/kvm ]; then
-            ACCEL="-accel kvm"; CPU="-cpu host"
+            ACCEL="-accel kvm"; CPU="-cpu qemu64"
           fi
           echo "accelerator: $ACCEL"
           qemu-system-x86_64 $ACCEL $CPU \
