@@ -25,7 +25,19 @@ jobs:
 
       - name: Build PocketOS (kernel + initramfs)
         working-directory: pocketos/build-system
-        run: sh build.sh
+        shell: bash
+        run: |
+          set +e
+          sh build.sh > build.log 2>&1
+          rc=$?
+          cat build.log
+          if [ "$rc" -ne 0 ]; then
+            # Publish the end of the log as an annotation so it can be read
+            # through the API even when the job log is not available.
+            msg=$(tail -n 60 build.log | sed -e 's/%/%25/g' -e 's/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=build-log-tail::$msg"
+          fi
+          exit $rc
 
       - name: Boot the image in QEMU (UEFI, 4 GB RAM)
         working-directory: pocketos
