@@ -34,7 +34,8 @@ jobs:
           if [ "$rc" -ne 0 ]; then
             # Publish the end of the log as an annotation so it can be read
             # through the API even when the job log is not available.
-            msg=$(tail -n 60 build.log | sed -e 's/%/%25/g' -e 's/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            { echo "--- error lines ---"; grep -n -i -E "error|\*\*\*|not found|no such|killed|fatal" build.log | grep -v "warning" | head -25; echo "--- tail ---"; tail -n 25 build.log; } > diag.txt
+            msg=$(cut -c1-220 diag.txt | sed -e 's/%/%25/g' -e 's/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error title=build-log-tail::$msg"
           fi
           exit $rc
