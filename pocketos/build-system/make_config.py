@@ -17,8 +17,10 @@ import sys
 import kconfiglib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LINUX = os.path.join(HERE, "linux")
-ROOTFS_CPIO = os.path.join(HERE, "rootfs.cpio.gz")
+# The build tree (kernel sources, rootfs.cpio.gz) lives in ../build by default.
+BUILD = os.path.abspath(os.environ.get("POCKETOS_BUILD", os.path.join(HERE, "..", "build")))
+LINUX = os.path.join(BUILD, "linux")
+ROOTFS_CPIO = os.path.join(BUILD, "rootfs.cpio.gz")
 
 os.chdir(LINUX)
 
