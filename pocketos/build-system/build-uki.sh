@@ -71,12 +71,16 @@ printf 'console=ttyS0,115200 console=tty0 loglevel=5\n' > cmdline.txt
 sudo cp "$KERNEL" vmlinuz && sudo chown "$(id -u):$(id -g)" vmlinuz
 
 # Bundle everything into one PE file: stub + kernel + initramfs + cmdline.
+# Let objcopy place the new sections after the stub's own sections. Forcing
+# absolute VMAs (e.g. 0x2000000) produced an image the firmware cannot map.
 objcopy \
-    --add-section .osrel=osrel.txt --change-section-vma .osrel=0x20000 \
-    --add-section .cmdline=cmdline.txt --change-section-vma .cmdline=0x30000 \
-    --add-section .linux=vmlinuz --change-section-vma .linux=0x2000000 \
-    --add-section .initrd=rootfs.cpio.gz --change-section-vma .initrd=0x3000000 \
+    --add-section .osrel=osrel.txt \
+    --add-section .cmdline=cmdline.txt \
+    --add-section .linux=vmlinuz \
+    --add-section .initrd=rootfs.cpio.gz \
     "$STUB" "$ROOT/pocketos.efi"
+objdump -p "$ROOT/pocketos.efi" | grep -E "ImageBase|SectionAlignment|FileAlignment|SizeOfImage|SizeOfHeaders" || true
+objdump -h "$ROOT/pocketos.efi" | sed -n '1,40p' || true
 
 cp "$ROOT/pocketos.efi" "$ROOT/BOOTX64.EFI"
 log "done"
