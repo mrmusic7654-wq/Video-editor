@@ -201,6 +201,10 @@ n("SCHEDSTATS")
 n("SYSTEM_TRUSTED_KEYRING")        # would need openssl headers (extract-cert)
 n("SYSTEM_DATA_VERIFICATION")      # selects SYSTEM_TRUSTED_KEYRING
 n("KEXEC_BZIMAGE_VERIFY_SIG")      # also selects SYSTEM_TRUSTED_KEYRING
+# Zeroing all of RAM on every allocation/free makes boot very slow on a
+# 4 GB machine (and in emulators); the kernel does not need it for PocketOS.
+n("INIT_ON_ALLOC_DEFAULT_ON")
+n("INIT_ON_FREE_DEFAULT_ON")
 
 # objtool needs libelf, which is not available here.  The build-time
 # objtool passes (ORC table, retpoline/IBT validation, static calls) are

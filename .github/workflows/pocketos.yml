@@ -53,7 +53,13 @@ jobs:
           mcopy -i part.img pocketos.efi ::/EFI/BOOT/BOOTX64.EFI
           dd if=part.img of=disk.img bs=1M seek=1 conv=notrunc status=none
           cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
-          qemu-system-x86_64 \
+          # Use KVM when the runner offers it (much faster); otherwise emulate.
+          ACCEL="-accel tcg"; CPU="-cpu max"
+          if sudo chmod 666 /dev/kvm 2>/dev/null && [ -w /dev/kvm ]; then
+            ACCEL="-accel kvm"; CPU="-cpu host"
+          fi
+          echo "accelerator: $ACCEL"
+          qemu-system-x86_64 $ACCEL $CPU \
             -m 4096 -smp 2 -display none \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=vars.fd \
