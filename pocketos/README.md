@@ -102,24 +102,31 @@ disk you mount.
 
 ## 5. What is inside
 
-* **Linux 6.12** (x86-64), built-in drivers for: NVMe/SATA/USB storage,
-  ext4 / vfat / exfat / ntfs / iso9660 filesystems, wired Ethernet (e1000e,
-  r8169, USB adapters), USB keyboard/mouse, PS/2 and I2C touchpads,
-  EFI framebuffer console, ACPI.
-* **BusyBox** (statically linked) - the shell and ~400 Unix tools.
-* Three small C programs: `sysinfo`, `snake`, `life`.
-* The whole thing is **one file** (`pocketos.efi`, see size below); the
-  userland is an initramfs embedded in the kernel, so there is nothing else
-  to install.
+* **Linux kernel** (Ubuntu's stock generic kernel, x86-64) with the UEFI
+  EFI stub from systemd-boot. Most common hardware drivers are supported
+  by the stock kernel; they are not yet tested on every laptop.
+* **BusyBox** (statically linked): the shell and about 300 Unix tools.
+* Small C programs: `sysinfo`, `snake`, `life`.
+* Shell tools in `/usr/bin`: `pocket` (main menu), `calc`, `notes`, `files`,
+  `disks`, `timer`, `netup`, `netdown`, `selftest`.
+* Self-test runs at every boot (`selftest`); `pocket` menu includes a
+  simple HTTP server on port 8080.
+* The whole thing is **one file** (`pocketos.efi`). The kernel, the BusyBox
+  initramfs, the kernel command line and the EFI stub are packed into that
+  single PE file, so there is nothing else to install.
 
 ### Known limitations
 
 * **No Wi-Fi**: the free drivers need proprietary firmware blobs that cannot
-  be redistributed here.  Wired Ethernet and USB-Ethernet adapters work.
-* **No persistence** out of the box (it is a live system in RAM).
+  be redistributed here. Wired Ethernet and USB-Ethernet adapters should
+  work.
+* **No persistence**: it is a live system in RAM. Files you create are lost
+  at reboot (use the SD card or a USB stick for files you want to keep).
 * **UEFI only**, **Secure Boot off**.
-* Very new CPUs/GPUs may need a newer kernel; 6.12 covers hardware up to
-  ~2024.
+* Hardware support depends on the stock kernel. Drivers that Ubuntu builds
+  as modules are not loaded (the initramfs has no modules).
+* Tested in a UEFI virtual machine (QEMU/OVMF, 4 GB RAM) in CI, not yet on
+  a real laptop.
 
 ## 6. License
 
@@ -131,11 +138,15 @@ like with them.
 
 ## 7. Rebuilding
 
-See `build-system/README.md`.  Short version:
+See `build-system/`. The single-file build is `build-system/build-uki.sh`:
 
 ```sh
 cd build-system
-./build.sh          # downloads sources, builds busybox + kernel + pocketos.efi
+sudo apt-get install -y build-essential curl cpio binutils python3-venv \
+    linux-image-generic systemd-boot-efi
+./build-uki.sh      # builds BusyBox + apps, packs pocketos.efi and BOOTX64.EFI
 ```
 
-The build needs: Linux, `gcc`, `make`, `python3` + `kconfiglib`, and `bc`.
+It needs Ubuntu 22.04+ (or any distro with `/boot/vmlinuz-*-generic` and
+`linuxx64.efi.stub`). The output files are written to the `pocketos/`
+folder. The older custom-kernel build (`build.sh`) is kept for reference only.
