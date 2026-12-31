@@ -56,7 +56,9 @@ python3 "$HERE/mkcpio.py" rootfs rootfs.cpio.gz
 
 # ---- 3. kernel + EFI stub ---------------------------------------------------
 log "kernel and EFI stub"
-KERNEL=$(ls /boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)
+# Prefer the generic (desktop/laptop) flavour over cloud flavours.
+KERNEL=$(ls /boot/vmlinuz-*-generic 2>/dev/null | sort -V | tail -n 1)
+[ -n "$KERNEL" ] || KERNEL=$(ls /boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)
 [ -n "$KERNEL" ] || { echo "no kernel found in /boot (install linux-image-generic)"; exit 1; }
 STUB=$(ls /usr/lib/systemd/boot/efi/linuxx64.efi.stub 2>/dev/null \
        || ls /usr/lib/systemd/boot/efi/linuxx64.efi.stub.* 2>/dev/null | head -n 1)
@@ -66,7 +68,7 @@ echo "stub:   $STUB"
 
 printf 'PRETTY_NAME="PocketOS 1.1"\nID=pocketos\nVERSION_ID=1.1\n' > osrel.txt
 printf 'console=ttyS0,115200 console=tty0 loglevel=5\n' > cmdline.txt
-cp "$KERNEL" vmlinuz
+sudo cp "$KERNEL" vmlinuz && sudo chown "$(id -u):$(id -g)" vmlinuz
 
 # Bundle everything into one PE file: stub + kernel + initramfs + cmdline.
 objcopy \
