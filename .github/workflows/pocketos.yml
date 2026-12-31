@@ -54,7 +54,7 @@ jobs:
         working-directory: pocketos
         shell: bash
         run: |
-          sudo apt-get install -y qemu-system-x86 ovmf mtools dosfstools fdisk
+          sudo apt-get install -y qemu-system-x86 ovmf mtools dosfstools fdisk socat
           # Build a disk with one EFI System Partition starting at 1 MiB.
           truncate -s 128M disk.img
           printf 'label: dos\nstart=2048, type=ef\n' | sfdisk disk.img
@@ -70,20 +70,26 @@ jobs:
             ACCEL="-accel kvm"; CPU="-cpu qemu64"
           fi
           echo "accelerator: $ACCEL"
+          rm -f /tmp/pocket-ser.sock
           qemu-system-x86_64 $ACCEL $CPU \
-            -m 4096 -smp 2 -display none \
+            -m 4096 -smp 2 -display none -monitor none \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
             -drive if=pflash,format=raw,file=vars.fd \
             -drive if=none,id=sd,format=raw,file=disk.img \
             -device ahci,id=ahci -device ide-hd,drive=sd,bus=ahci.0 \
-            -serial stdio -monitor none -no-reboot </dev/null >serial.log 2>qemu.err &
+            -serial unix:/tmp/pocket-ser.sock,server=on,wait=off -no-reboot 2>qemu.err &
           QPID=$!
+          for i in $(seq 1 50); do [ -S /tmp/pocket-ser.sock ] && break; sleep 0.2; done
+          # socat copies every byte as it arrives (no buffering on the QEMU side).
+          socat -u UNIX-CONNECT:/tmp/pocket-ser.sock OPEN:serial.log,creat,trunc &
+          SOCATPID=$!
           for i in $(seq 1 240); do
             if grep -q 'POCKETOS-SELFTEST-DONE' serial.log 2>/dev/null; then break; fi
             if ! kill -0 $QPID 2>/dev/null; then break; fi
             sleep 2
           done
           kill $QPID 2>/dev/null || true
+          kill $SOCATPID 2>/dev/null || true
           echo "===== serial log (tail) ====="
           tail -n 120 serial.log || true
           echo "===== qemu stderr ====="
