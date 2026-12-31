@@ -71,15 +71,32 @@ printf 'console=ttyS0,115200 console=tty0 loglevel=5\n' > cmdline.txt
 sudo cp "$KERNEL" vmlinuz && sudo chown "$(id -u):$(id -g)" vmlinuz
 
 # Bundle everything into one PE file: stub + kernel + initramfs + cmdline.
-# Let objcopy place the new sections after the stub's own sections. Forcing
-# absolute VMAs (e.g. 0x2000000) produced an image the firmware cannot map.
-objcopy \
-    --add-section .osrel=osrel.txt \
-    --add-section .cmdline=cmdline.txt \
-    --add-section .linux=vmlinuz \
-    --add-section .initrd=rootfs.cpio.gz \
-    "$STUB" "$ROOT/pocketos.efi"
-objdump -p "$ROOT/pocketos.efi" | grep -E "ImageBase|SectionAlignment|FileAlignment|SizeOfImage|SizeOfHeaders" || true
+# objcopy gave every added section the same VMA (they overlap), which the
+# firmware rejects. lief appends sections at proper, non-overlapping RVAs and
+# updates the PE headers.
+if [ ! -x "$BUILD/uki-venv"/bin/python ]; then
+    python3 -m venv "$BUILD/uki-venv"
+    "$BUILD/uki-venv"/bin/pip install -q lief
+fi
+"$BUILD/uki-venv"/bin/python - "$STUB" "$ROOT/pocketos.efi" <<'PYEOF'
+import sys, lief
+stub, out = sys.argv[1], sys.argv[2]
+binary = lief.PE.parse(stub)
+parts = [(".osrel", "osrel.txt"), (".cmdline", "cmdline.txt"),
+         (".linux", "vmlinuz"), (".initrd", "rootfs.cpio.gz")]
+for name, path in parts:
+    data = open(path, "rb").read()
+    sec = lief.PE.Section(name)
+    sec.content = list(data)
+    sec.virtual_size = len(data)
+    sec.characteristics = 0x40000040  # INITIALIZED_DATA | MEM_READ
+    binary.add_section(sec)
+    print("section", name, len(data), "bytes")
+builder = lief.PE.Builder(binary)
+builder.build()
+builder.write(out)
+PYEOF
+objdump -p "$ROOT/pocketos.efi" | grep -E "ImageBase|SectionAlignment|SizeOfImage|SizeOfHeaders" || true
 objdump -h "$ROOT/pocketos.efi" | sed -n '1,40p' || true
 
 cp "$ROOT/pocketos.efi" "$ROOT/BOOTX64.EFI"
