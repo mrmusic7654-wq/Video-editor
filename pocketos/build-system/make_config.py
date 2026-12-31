@@ -205,6 +205,9 @@ n("KEXEC_BZIMAGE_VERIFY_SIG")      # also selects SYSTEM_TRUSTED_KEYRING
 # 4 GB machine (and in emulators); the kernel does not need it for PocketOS.
 n("INIT_ON_ALLOC_DEFAULT_ON")
 n("INIT_ON_FREE_DEFAULT_ON")
+# Static-key (jump label) patching needs objtool's site checks, which are
+# disabled in this build (no libelf); the plain-branch fallback is correct.
+n("JUMP_LABEL")
 
 # objtool needs libelf, which is not available here.  The build-time
 # objtool passes (ORC table, retpoline/IBT validation, static calls) are

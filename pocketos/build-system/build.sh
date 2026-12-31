@@ -106,7 +106,12 @@ touch include/config/auto.conf include/config/auto.conf.cmd \
       include/generated/autoconf.h include/generated/rustc_cfg
 
 log "building the kernel (this takes a while)"
-make -j"$JOBS" bzImage
+# Use ccache for the kernel objects when it is installed (speeds up rebuilds).
+if command -v ccache >/dev/null 2>&1; then
+    make -j"$JOBS" CC="ccache gcc" HOSTCC="ccache gcc" bzImage
+else
+    make -j"$JOBS" bzImage
+fi
 
 log "done"
 cp arch/x86/boot/bzImage "$ROOT/pocketos.efi"
