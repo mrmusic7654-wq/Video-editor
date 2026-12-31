@@ -92,9 +92,7 @@ for name, path in parts:
     sec.characteristics = 0x40000040  # INITIALIZED_DATA | MEM_READ
     binary.add_section(sec)
     print("section", name, len(data), "bytes")
-builder = lief.PE.Builder(binary)
-builder.build()
-builder.write(out)
+binary.write(out)
 PYEOF
 objdump -p "$ROOT/pocketos.efi" | grep -E "ImageBase|SectionAlignment|SizeOfImage|SizeOfHeaders" || true
 objdump -h "$ROOT/pocketos.efi" | sed -n '1,40p' || true
